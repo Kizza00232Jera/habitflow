@@ -3,8 +3,8 @@ import { format, subDays } from 'date-fns'
 
 // Seeds example data on first launch only
 export async function seedIfEmpty() {
-  const habitCount = await db.habits.count()
-  if (habitCount > 0) return // Already seeded
+  const existingSettings = await db.appSettings.get('settings')
+  if (existingSettings?.seeded) return // Already seeded
 
   const today = new Date()
   const todayStr = format(today, 'yyyy-MM-dd')
@@ -133,5 +133,6 @@ export async function seedIfEmpty() {
     lastEmailSentWeek: null,
     lastExportDate: null,
     theme: 'dark',
+    seeded: true,
   })
 }

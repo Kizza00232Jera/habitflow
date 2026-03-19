@@ -141,7 +141,25 @@ export default function SettingsPage() {
   // --- Clear ---
 
   async function handleClearData() {
-    await db.delete()
+    await db.habits.clear()
+    await db.habitCompletions.clear()
+    await db.tasks.clear()
+    await db.movementLog.clear()
+    await db.appSettings.put({
+      id: 'settings',
+      userName: '',
+      weekStartsOn: 1,
+      morningNotificationTime: '08:00',
+      eveningNotificationTime: '21:00',
+      morningEnabled: false,
+      eveningEnabled: false,
+      emailSummaryEnabled: false,
+      emailAddress: null,
+      lastEmailSentWeek: null,
+      lastExportDate: null,
+      theme: 'dark',
+      seeded: true,
+    })
     window.location.reload()
   }
 
