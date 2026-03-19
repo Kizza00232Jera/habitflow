@@ -49,7 +49,7 @@ export default function TodayPage() {
     if (h.archivedAt) return false
     if (h.endDate && h.endDate < today) return false
     if (h.createdAt && h.createdAt > today) return false
-    // Check if today's day-of-week is in repeatDays
+    if ((h.skippedDates || []).includes(today)) return false
     const dayOfWeek = new Date().getDay()
     const repeatDays = h.repeatDays || [0, 1, 2, 3, 4, 5, 6]
     if (!repeatDays.includes(dayOfWeek)) return false

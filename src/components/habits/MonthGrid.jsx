@@ -47,15 +47,18 @@ export default function MonthGrid({ habits, days, isCompleted, onToggle, weekSta
     }
   }, [activeWeek, currentDays.length])
 
-  // Per-day completion percentage — only count habits scheduled for that day
+  // Per-day completion percentage — exclude skipped + non-scheduled habits
   const dayPercentages = useMemo(() => {
     const activeHabits = habits.filter((h) => !h.archivedAt)
     return currentDays.map((day) => {
       const dateStr = toDateString(day)
       const dayOfWeek = getDay(day)
-      const scheduled = activeHabits.filter((h) =>
-        (h.repeatDays || [0,1,2,3,4,5,6]).includes(dayOfWeek)
-      )
+      const scheduled = activeHabits.filter((h) => {
+        if ((h.skippedDates || []).includes(dateStr)) return false
+        const custom = h.customDates || []
+        if (custom.length > 0) return custom.includes(dateStr)
+        return (h.repeatDays || [0,1,2,3,4,5,6]).includes(dayOfWeek)
+      })
       if (scheduled.length === 0) return 0
       const completed = scheduled.filter((h) => isCompleted(h.id, dateStr)).length
       return Math.round((completed / scheduled.length) * 100)
