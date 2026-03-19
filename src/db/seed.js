@@ -107,16 +107,6 @@ export async function seedIfEmpty() {
       movedFromHistory: [],
       copiedFrom: null,
     },
-    {
-      text: 'Research IndexedDB patterns',
-      date: '',
-      done: false,
-      createdAt: subDays(today, 3).toISOString(),
-      completedAt: null,
-      movedFrom: null,
-      movedFromHistory: [],
-      copiedFrom: null,
-    },
   ]
   await db.tasks.bulkAdd(tasks)
 

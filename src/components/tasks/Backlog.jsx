@@ -26,10 +26,10 @@ export default function Backlog({ open, onClose, onRestore }) {
   }
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Backlog">
+    <BottomSheet open={open} onClose={onClose} title="Unscheduled">
       {backlogTasks.length === 0 ? (
         <p className="text-text-tertiary text-sm font-body italic py-4 text-center">
-          Backlog is empty.
+          Unscheduled is empty.
         </p>
       ) : (
         <div className="space-y-2 max-h-[400px] overflow-y-auto">

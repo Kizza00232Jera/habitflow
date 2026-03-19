@@ -179,7 +179,7 @@ export default function PlannerPage() {
               onClick={() => setShowBacklog(true)}
               className="text-[10px] font-body text-accent bg-accent/10 px-2 py-1 rounded-lg active:scale-95 transition-transform duration-100"
             >
-              Backlog
+              Unscheduled
             </button>
           </div>
 
