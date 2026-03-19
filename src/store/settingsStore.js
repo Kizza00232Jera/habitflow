@@ -4,13 +4,15 @@ import { db } from '../db/habitflowDB'
 const DEFAULT_SETTINGS = {
   id: 'settings',
   userName: 'Antonio',
-  weekStartsOn: 1, // 0 = Sunday, 1 = Monday
+  weekStartsOn: 1,
   morningNotificationTime: '08:00',
   eveningNotificationTime: '21:00',
-  notificationsEnabled: false,
+  morningEnabled: false,
+  eveningEnabled: false,
   emailSummaryEnabled: false,
   emailAddress: null,
   lastEmailSentWeek: null,
+  lastExportDate: null,
   theme: 'dark',
 }
 

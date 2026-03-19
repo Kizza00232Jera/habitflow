@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useHabitStore } from '../store/habitStore'
 import { useTaskStore } from '../store/taskStore'
 import { useSettingsStore } from '../store/settingsStore'
+import { db } from '../db/habitflowDB'
 import { getToday, getGreeting, getCurrentMonth } from '../utils/dateUtils'
 import { format } from 'date-fns'
 import HabitCheckbox from '../components/ui/HabitCheckbox'
@@ -32,6 +33,7 @@ export default function TodayPage() {
   const [actionTask, setActionTask] = useState(null)
   const [moveTask, setMoveTask] = useState(null)
   const [moveMode, setMoveMode] = useState('move')
+  const [showExportBanner, setShowExportBanner] = useState(false)
   const inputRef = useRef(null)
 
   const activeHabits = habits.filter((h) => {
@@ -48,7 +50,40 @@ export default function TodayPage() {
   useEffect(() => {
     loadCompletions(getCurrentMonth())
     loadTasks()
+    checkExportReminder()
   }, [])
+
+  async function checkExportReminder() {
+    const s = await db.appSettings.get('settings')
+    if (!s?.lastExportDate) {
+      setShowExportBanner(true)
+      return
+    }
+    const last = new Date(s.lastExportDate)
+    const daysSince = Math.floor((new Date() - last) / (1000 * 60 * 60 * 24))
+    if (daysSince >= 30) setShowExportBanner(true)
+  }
+
+  async function handleBannerExport() {
+    const data = {
+      habits: await db.habits.toArray(),
+      habitCompletions: await db.habitCompletions.toArray(),
+      tasks: await db.tasks.toArray(),
+      movementLog: await db.movementLog.toArray(),
+      appSettings: await db.appSettings.toArray(),
+      exportedAt: new Date().toISOString(),
+    }
+    const dateStr = new Date().toISOString().split('T')[0]
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `habitflow-backup-${dateStr}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    await updateSettings({ lastExportDate: dateStr })
+    setShowExportBanner(false)
+  }
 
   async function loadTasks() {
     const allTasks = await useTaskStore.getState().loadAllTasks()
@@ -120,6 +155,29 @@ export default function TodayPage() {
     <div className="flex-1">
       {/* Top progress bar */}
       <ProgressBar percentage={progressPct} height={3} />
+
+      {/* Export reminder banner */}
+      {showExportBanner && (
+        <div className="mx-5 mt-3 bg-accent/10 border border-accent/20 rounded-lg px-4 py-3 flex items-center justify-between gap-3">
+          <p className="text-[11px] font-body text-text-secondary flex-1">
+            Back up your data — it's been a while since your last export.
+          </p>
+          <div className="flex gap-1.5 shrink-0">
+            <button
+              onClick={handleBannerExport}
+              className="text-[10px] font-body font-medium text-accent bg-accent/15 px-2.5 py-1 rounded-lg"
+            >
+              Export
+            </button>
+            <button
+              onClick={() => setShowExportBanner(false)}
+              className="text-[10px] font-body text-text-tertiary px-1.5 py-1"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="p-5 pt-4">
         {/* Header */}

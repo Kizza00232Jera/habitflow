@@ -117,10 +117,12 @@ export async function seedIfEmpty() {
     weekStartsOn: 1,
     morningNotificationTime: '08:00',
     eveningNotificationTime: '21:00',
-    notificationsEnabled: false,
+    morningEnabled: false,
+    eveningEnabled: false,
     emailSummaryEnabled: false,
     emailAddress: null,
     lastEmailSentWeek: null,
+    lastExportDate: null,
     theme: 'dark',
   })
 }

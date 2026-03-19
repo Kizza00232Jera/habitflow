@@ -27,3 +27,20 @@ db.version(2).stores({
     }
   })
 })
+
+// v3: separate morning/evening notification toggles + lastExportDate
+db.version(3).stores({
+  habits: '++id, order, archivedAt, createdAt',
+  habitCompletions: '++id, habitId, date, [habitId+date]',
+  tasks: '++id, date, done, createdAt',
+  movementLog: '++id, keyword, movedToDay, [keyword+movedToDay]',
+  appSettings: 'id',
+}).upgrade(tx => {
+  return tx.table('appSettings').toCollection().modify(settings => {
+    if (settings.morningEnabled === undefined) settings.morningEnabled = false
+    if (settings.eveningEnabled === undefined) settings.eveningEnabled = false
+    if (settings.lastExportDate === undefined) settings.lastExportDate = null
+    // Remove old single toggle
+    delete settings.notificationsEnabled
+  })
+})
