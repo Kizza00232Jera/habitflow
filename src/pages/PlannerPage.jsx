@@ -20,7 +20,7 @@ import MoveTaskSheet from '../components/tasks/MoveTaskSheet'
 import TaskActionSheet from '../components/tasks/TaskActionSheet'
 import Backlog from '../components/tasks/Backlog'
 
-export default function PlannerPage() {
+export default function PlannerPage({ refreshKey }) {
   const [month, setMonth] = useState(getCurrentMonth())
   const [plannerTab, setPlannerTab] = useState('habits') // 'habits' or 'tasks'
   const [showHabitForm, setShowHabitForm] = useState(false)
@@ -53,11 +53,11 @@ export default function PlannerPage() {
   useEffect(() => {
     loadCompletions(month)
     loadUnscheduledCount()
-  }, [month])
+  }, [month, refreshKey])
 
   useEffect(() => {
     if (activeWeekDays.length > 0) loadWeekTasks()
-  }, [activeWeekDays])
+  }, [activeWeekDays, refreshKey])
 
   async function loadWeekTasks() {
     const dateStrs = activeWeekDays.map(toDateString)

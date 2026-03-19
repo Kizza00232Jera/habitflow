@@ -14,7 +14,7 @@ import TaskActionSheet from '../components/tasks/TaskActionSheet'
 import MoveTaskSheet from '../components/tasks/MoveTaskSheet'
 import HabitActionSheet from '../components/habits/HabitActionSheet'
 
-export default function TodayPage() {
+export default function TodayPage({ refreshKey }) {
   const today = getToday()
   const settings = useSettingsStore((s) => s.settings)
   const habits = useHabitStore((s) => s.habits)
@@ -57,7 +57,7 @@ export default function TodayPage() {
     loadCompletions(getCurrentMonth())
     loadTasks()
     checkExportReminder()
-  }, [])
+  }, [refreshKey])
 
   async function checkExportReminder() {
     const s = await db.appSettings.get('settings')

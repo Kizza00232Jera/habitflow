@@ -35,6 +35,7 @@ export default function App() {
   const [showAddMenu, setShowAddMenu] = useState(false)
   const [showHabitForm, setShowHabitForm] = useState(false)
   const [showTaskForm, setShowTaskForm] = useState(false)
+  const [refreshKey, setRefreshKey] = useState(0)
   usePersistence()
 
   useEffect(() => {
@@ -51,12 +52,14 @@ export default function App() {
 
   async function handleAddHabit(data) {
     await useHabitStore.getState().addHabit(data)
+    setRefreshKey((k) => k + 1)
   }
 
   async function handleAddTasks({ text, dates }) {
     for (const date of dates) {
       await useTaskStore.getState().addTask({ text, date })
     }
+    setRefreshKey((k) => k + 1)
   }
 
   if (!ready) {
@@ -70,7 +73,7 @@ export default function App() {
   return (
     <div className="flex flex-col h-dvh bg-bg-primary">
       <main className="flex-1 overflow-y-auto relative">
-        <Page />
+        <Page refreshKey={refreshKey} />
       </main>
 
       {/* Nav bar with center FAB */}
