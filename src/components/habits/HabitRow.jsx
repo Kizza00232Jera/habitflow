@@ -16,7 +16,7 @@ export default function HabitRow({ habit, days, isCompleted, onToggle, isToday, 
 
   return (
     <div className="flex items-center gap-1 min-h-[40px]">
-      <div className="flex items-center gap-1 w-[90px] min-w-[90px] pr-1 py-1">
+      <div className="flex items-center gap-1 w-[110px] min-w-[110px] pr-1 py-1">
         {onShowActions && (
           <button
             onClick={() => onShowActions(habit)}

@@ -88,50 +88,36 @@ export default function MonthGrid({ habits, days, isCompleted, onToggle, weekSta
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Week indicator dots + arrows */}
-      <div className="flex items-center justify-center gap-2 mb-4">
+      {/* Week navigation */}
+      <div className="flex items-center justify-center gap-3 mb-3">
         <button
           onClick={() => goToWeek(activeWeek - 1)}
           disabled={activeWeek === 0}
-          className="text-text-tertiary disabled:opacity-20 p-1 active:scale-95 transition-all duration-100"
+          className="text-text-tertiary disabled:opacity-20 p-1.5 active:scale-95 transition-all duration-100"
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <polyline points="15 18 9 12 15 6" />
           </svg>
         </button>
 
-        <div className="flex items-center gap-1.5">
-          {weeks.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => goToWeek(i)}
-              className={`rounded-full transition-all duration-150 ${
-                i === activeWeek
-                  ? 'w-2.5 h-2.5 bg-accent'
-                  : 'w-1.5 h-1.5 bg-text-tertiary/40'
-              }`}
-            />
-          ))}
-        </div>
+        <span className="text-xs font-body font-medium text-text-secondary min-w-[100px] text-center">
+          Week {weeks[activeWeek]?.num} of {weeks.length}
+        </span>
 
         <button
           onClick={() => goToWeek(activeWeek + 1)}
           disabled={activeWeek === weeks.length - 1}
-          className="text-text-tertiary disabled:opacity-20 p-1 active:scale-95 transition-all duration-100"
+          className="text-text-tertiary disabled:opacity-20 p-1.5 active:scale-95 transition-all duration-100"
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <polyline points="9 6 15 12 9 18" />
           </svg>
         </button>
-
-        <span className="text-[10px] font-mono text-text-tertiary ml-1">
-          W{weeks[activeWeek]?.num}
-        </span>
       </div>
 
       {/* Day headers */}
       <div className="flex items-end gap-1 mb-1">
-        <div className="w-[90px] min-w-[90px]" />
+        <div className="w-[110px] min-w-[110px]" />
         {currentDays.map((day) => {
           const isTodayCol = checkIsToday(day)
           return (
@@ -169,7 +155,7 @@ export default function MonthGrid({ habits, days, isCompleted, onToggle, weekSta
 
       {/* Per-day percentage row */}
       <div className="flex items-center gap-1 mt-2 pt-2 border-t border-border">
-        <div className="w-[90px] min-w-[90px]">
+        <div className="w-[110px] min-w-[110px]">
           <span className="text-[9px] font-mono text-text-tertiary">%</span>
         </div>
         {dayPercentages.map((pct, i) => (
