@@ -45,16 +45,17 @@ export default function TodayPage() {
   const [showExportBanner, setShowExportBanner] = useState(false)
   const inputRef = useRef(null)
 
-  const activeHabits = habits.filter((h) => {
+  const todayHabits = habits.filter((h) => {
     if (h.archivedAt) return false
     if (h.endDate && h.endDate < today) return false
     if (h.createdAt && h.createdAt > today) return false
-    if ((h.skippedDates || []).includes(today)) return false
     const dayOfWeek = new Date().getDay()
     const repeatDays = h.repeatDays || [0, 1, 2, 3, 4, 5, 6]
     if (!repeatDays.includes(dayOfWeek)) return false
     return true
   })
+  const activeHabits = todayHabits.filter((h) => !(h.skippedDates || []).includes(today))
+  const skippedHabits = todayHabits.filter((h) => (h.skippedDates || []).includes(today))
 
   useEffect(() => {
     loadCompletions(getCurrentMonth())
@@ -228,7 +229,7 @@ export default function TodayPage() {
             )}
           </div>
 
-          {activeHabits.length === 0 ? (
+          {activeHabits.length === 0 && skippedHabits.length === 0 ? (
             <EmptyState message="No habits yet. Tap + to add one." />
           ) : (
             <div className="space-y-1">
@@ -256,6 +257,30 @@ export default function TodayPage() {
                     onChange={() => handleToggleHabit(habit.id)}
                     size="md"
                   />
+                </div>
+              ))}
+
+              {/* Skipped habits — greyed out at bottom */}
+              {skippedHabits.map((habit) => (
+                <div
+                  key={habit.id}
+                  className="flex items-center justify-between bg-bg-elevated/40 rounded-lg px-4 py-3 opacity-40"
+                >
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => setActionHabit(habit)}
+                      className="shrink-0 w-5 h-5 flex items-center justify-center text-text-tertiary"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                        <circle cx="12" cy="5" r="2" />
+                        <circle cx="12" cy="12" r="2" />
+                        <circle cx="12" cy="19" r="2" />
+                      </svg>
+                    </button>
+                    <span className="text-lg">{habit.emoji}</span>
+                    <span className="font-body text-sm text-text-secondary line-through">{habit.name}</span>
+                  </div>
+                  <span className="text-[10px] font-body text-text-tertiary">skipped</span>
                 </div>
               ))}
             </div>
