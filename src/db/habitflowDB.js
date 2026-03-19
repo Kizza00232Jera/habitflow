@@ -58,3 +58,22 @@ db.version(4).stores({
     if (!habit.skippedDates) habit.skippedDates = []
   })
 })
+
+// v5: add scheduleHistory to habits
+db.version(5).stores({
+  habits: '++id, order, archivedAt, createdAt',
+  habitCompletions: '++id, habitId, date, [habitId+date]',
+  tasks: '++id, date, done, createdAt',
+  movementLog: '++id, keyword, movedToDay, [keyword+movedToDay]',
+  appSettings: 'id',
+}).upgrade(tx => {
+  return tx.table('habits').toCollection().modify(habit => {
+    if (!habit.scheduleHistory) {
+      habit.scheduleHistory = [{
+        from: habit.createdAt,
+        repeatDays: habit.repeatDays || [0, 1, 2, 3, 4, 5, 6],
+        customDates: habit.customDates || [],
+      }]
+    }
+  })
+})

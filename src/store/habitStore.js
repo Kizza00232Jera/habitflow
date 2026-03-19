@@ -28,24 +28,42 @@ export const useHabitStore = create((set, get) => ({
     const maxOrder = habits.length > 0
       ? Math.max(...habits.map(h => h.order))
       : -1
+    const startDate = createdAt || new Date().toISOString().split('T')[0]
+    const rd = repeatDays || [0, 1, 2, 3, 4, 5, 6]
+    const cd = customDates || []
     const id = await db.habits.add({
       name,
       emoji,
       color,
-      createdAt: createdAt || new Date().toISOString().split('T')[0],
+      createdAt: startDate,
       archivedAt: null,
       endDate: endDate || null,
-      repeatDays: repeatDays || [0, 1, 2, 3, 4, 5, 6],
-      customDates: customDates || [],
+      repeatDays: rd,
+      customDates: cd,
       skippedDates: [],
+      scheduleHistory: [{ from: startDate, repeatDays: rd, customDates: cd }],
       order: maxOrder + 1,
     })
     await get().loadHabits()
     return id
   },
 
-  // Update a habit's name, emoji, or color
+  // Update a habit
   updateHabit: async (id, updates) => {
+    // If schedule changed, append to history
+    if (updates.repeatDays || updates.customDates) {
+      const habit = await db.habits.get(id)
+      if (habit) {
+        const history = habit.scheduleHistory || []
+        const today = new Date().toISOString().split('T')[0]
+        const newEntry = {
+          from: today,
+          repeatDays: updates.repeatDays || habit.repeatDays,
+          customDates: updates.customDates || habit.customDates,
+        }
+        updates.scheduleHistory = [...history, newEntry]
+      }
+    }
     await db.habits.update(id, updates)
     await get().loadHabits()
   },

@@ -21,6 +21,7 @@ export async function seedIfEmpty() {
     repeatDays: [0, 1, 2, 3, 4, 5, 6],
     customDates: [],
     skippedDates: [],
+    scheduleHistory: [{ from: format(subDays(today, 18), 'yyyy-MM-dd'), repeatDays: [0,1,2,3,4,5,6], customDates: [] }],
   })
 
   const readingId = await db.habits.add({
@@ -34,6 +35,7 @@ export async function seedIfEmpty() {
     repeatDays: [1, 2, 3, 4, 5],
     customDates: [],
     skippedDates: [],
+    scheduleHistory: [{ from: format(subDays(today, 18), 'yyyy-MM-dd'), repeatDays: [1,2,3,4,5], customDates: [] }],
   })
 
   const meditationId = await db.habits.add({
@@ -47,6 +49,7 @@ export async function seedIfEmpty() {
     repeatDays: [0, 1, 2, 3, 4, 5, 6],
     customDates: [],
     skippedDates: [],
+    scheduleHistory: [{ from: format(subDays(today, 18), 'yyyy-MM-dd'), repeatDays: [0,1,2,3,4,5,6], customDates: [] }],
   })
 
   // --- Completions (scattered over last 14 days) ---

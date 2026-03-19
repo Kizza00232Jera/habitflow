@@ -8,6 +8,7 @@ import {
   getDay,
   format,
 } from 'date-fns'
+import { isHabitScheduledForDate } from './dateUtils'
 
 // Calculate a habit's stats for a given month
 // Returns { completed, activeDays, percentage }
@@ -32,18 +33,12 @@ export function getHabitMonthStats(habit, completions, targetMonth) {
     return { completed: 0, activeDays: 0, percentage: 0 }
   }
 
-  const repeatDays = habit.repeatDays || [0, 1, 2, 3, 4, 5, 6]
-  const customDates = habit.customDates || []
-  const skippedDates = habit.skippedDates || []
-
   const allDaysInRange = eachDayOfInterval({ start: activeFrom, end: activeTo })
 
-  // Count active days: custom dates OR repeat pattern, minus skipped
+  // Count active days using schedule history
   const activeDays = allDaysInRange.filter((d) => {
     const dateStr = format(d, 'yyyy-MM-dd')
-    if (skippedDates.includes(dateStr)) return false
-    if (customDates.length > 0) return customDates.includes(dateStr)
-    return repeatDays.includes(getDay(d))
+    return isHabitScheduledForDate(habit, d, dateStr)
   }).length
 
   const completed = completions.filter(

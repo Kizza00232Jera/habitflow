@@ -1,31 +1,21 @@
 import HabitCheckbox from '../ui/HabitCheckbox'
-import { toDateString } from '../../utils/dateUtils'
-import { getDay, parseISO, isBefore, isAfter } from 'date-fns'
+import { toDateString, isHabitScheduledForDate } from '../../utils/dateUtils'
+import { parseISO, isBefore, isAfter } from 'date-fns'
 
 export default function HabitRow({ habit, days, isCompleted, onToggle, isToday, onShowActions }) {
-  const repeatDays = habit.repeatDays || [0, 1, 2, 3, 4, 5, 6]
-  const customDates = habit.customDates || []
-  const skippedDates = habit.skippedDates || []
   const createdDate = habit.createdAt ? parseISO(habit.createdAt) : null
   const endDateParsed = habit.endDate ? parseISO(habit.endDate) : null
+  const skippedDates = habit.skippedDates || []
 
   function isScheduled(day) {
     const dateStr = toDateString(day)
-    // Skipped dates are always muted
-    if (skippedDates.includes(dateStr)) return false
-    // Custom dates take priority
-    if (customDates.length > 0) return customDates.includes(dateStr)
-    // Check day-of-week pattern
-    if (!repeatDays.includes(getDay(day))) return false
-    // Check date range
     if (createdDate && isBefore(day, createdDate)) return false
     if (endDateParsed && isAfter(day, endDateParsed)) return false
-    return true
+    return isHabitScheduledForDate(habit, day, dateStr)
   }
 
   return (
     <div className="flex items-center gap-1 min-h-[40px]">
-      {/* Habit label + menu */}
       <div className="flex items-center gap-1 w-[90px] min-w-[90px] pr-1 py-1">
         {onShowActions && (
           <button
@@ -43,7 +33,6 @@ export default function HabitRow({ habit, days, isCompleted, onToggle, isToday, 
         <span className="text-[11px] font-body text-text-primary truncate">{habit.name}</span>
       </div>
 
-      {/* Day cells */}
       {days.map((day) => {
         const dateStr = toDateString(day)
         const scheduled = isScheduled(day)

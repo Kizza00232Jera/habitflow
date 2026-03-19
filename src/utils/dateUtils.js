@@ -99,6 +99,40 @@ export function getGreeting() {
   return 'Good evening'
 }
 
+// Get the active schedule for a habit on a specific date
+// Uses scheduleHistory to find which repeatDays/customDates were active
+export function getScheduleForDate(habit, dateStr) {
+  const history = habit.scheduleHistory || []
+  if (history.length === 0) {
+    return {
+      repeatDays: habit.repeatDays || [0, 1, 2, 3, 4, 5, 6],
+      customDates: habit.customDates || [],
+    }
+  }
+  // Find the last entry where from <= dateStr
+  let active = history[0]
+  for (const entry of history) {
+    if (entry.from <= dateStr) active = entry
+    else break
+  }
+  return active
+}
+
+// Check if a habit is scheduled for a specific date (considering history + skips)
+export function isHabitScheduledForDate(habit, day, dateStr) {
+  const skippedDates = habit.skippedDates || []
+  if (skippedDates.includes(dateStr)) return false
+
+  const schedule = getScheduleForDate(habit, dateStr)
+
+  if (schedule.customDates && schedule.customDates.length > 0) {
+    return schedule.customDates.includes(dateStr)
+  }
+
+  const dayOfWeek = getDay(day)
+  return (schedule.repeatDays || [0, 1, 2, 3, 4, 5, 6]).includes(dayOfWeek)
+}
+
 // Re-export useful date-fns functions
 export {
   format,

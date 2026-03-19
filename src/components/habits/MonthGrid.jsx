@@ -1,6 +1,6 @@
 import { useMemo, useState, useRef, useEffect } from 'react'
 import HabitRow from './HabitRow'
-import { toDateString, isToday as checkIsToday } from '../../utils/dateUtils'
+import { toDateString, isToday as checkIsToday, isHabitScheduledForDate } from '../../utils/dateUtils'
 import { format, getDay } from 'date-fns'
 
 export default function MonthGrid({ habits, days, isCompleted, onToggle, weekStartsOn = 1, onWeekChange, onShowHabitActions }) {
@@ -47,18 +47,12 @@ export default function MonthGrid({ habits, days, isCompleted, onToggle, weekSta
     }
   }, [activeWeek, currentDays.length])
 
-  // Per-day completion percentage — exclude skipped + non-scheduled habits
+  // Per-day completion percentage — uses schedule history
   const dayPercentages = useMemo(() => {
     const activeHabits = habits.filter((h) => !h.archivedAt)
     return currentDays.map((day) => {
       const dateStr = toDateString(day)
-      const dayOfWeek = getDay(day)
-      const scheduled = activeHabits.filter((h) => {
-        if ((h.skippedDates || []).includes(dateStr)) return false
-        const custom = h.customDates || []
-        if (custom.length > 0) return custom.includes(dateStr)
-        return (h.repeatDays || [0,1,2,3,4,5,6]).includes(dayOfWeek)
-      })
+      const scheduled = activeHabits.filter((h) => isHabitScheduledForDate(h, day, dateStr))
       if (scheduled.length === 0) return 0
       const completed = scheduled.filter((h) => isCompleted(h.id, dateStr)).length
       return Math.round((completed / scheduled.length) * 100)
