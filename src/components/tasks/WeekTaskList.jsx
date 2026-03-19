@@ -1,8 +1,8 @@
-import { toDateString, toShortDate, parseISO } from '../../utils/dateUtils'
+import { toDateString } from '../../utils/dateUtils'
 import { format, isToday } from 'date-fns'
 import TaskItem from '../ui/TaskItem'
 
-export default function WeekTaskList({ weekDays, tasks, onToggle, onDelete, onMove, onCopy, onBacklog }) {
+export default function WeekTaskList({ weekDays, tasks, onToggle, onShowActions }) {
   function getTasksForDate(dateStr) {
     return tasks.filter((t) => t.date === dateStr)
   }
@@ -16,7 +16,6 @@ export default function WeekTaskList({ weekDays, tasks, onToggle, onDelete, onMo
 
         return (
           <div key={dateStr}>
-            {/* Day header */}
             <div className="flex items-center gap-2 mb-1.5">
               <span className={`text-xs font-body font-semibold ${
                 today ? 'text-accent' : 'text-text-secondary'
@@ -35,16 +34,12 @@ export default function WeekTaskList({ weekDays, tasks, onToggle, onDelete, onMo
               )}
             </div>
 
-            {/* Task items */}
             {dayTasks.map((task) => (
               <TaskItem
                 key={task.id}
                 task={task}
                 onToggle={onToggle}
-                onDelete={onDelete}
-                onMove={onMove}
-                onCopy={onCopy}
-                onBacklog={onBacklog}
+                onShowActions={onShowActions}
               />
             ))}
           </div>

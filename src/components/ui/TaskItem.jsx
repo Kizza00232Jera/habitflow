@@ -1,84 +1,36 @@
 import { useState, useRef } from 'react'
 import { toShortDate, parseISO } from '../../utils/dateUtils'
 
-export default function TaskItem({ task, onToggle, onDelete, onMove, onCopy, onBacklog }) {
+export default function TaskItem({ task, onToggle, onShowActions }) {
   const [offset, setOffset] = useState(0)
   const [swiping, setSwiping] = useState(false)
   const startX = useRef(0)
-  const currentX = useRef(0)
 
   function handleTouchStart(e) {
     startX.current = e.touches[0].clientX
-    currentX.current = startX.current
     setSwiping(true)
   }
 
   function handleTouchMove(e) {
     if (!swiping) return
-    currentX.current = e.touches[0].clientX
-    const diff = currentX.current - startX.current
-    // Clamp: allow right swipe up to 100px, left swipe up to -200px
-    const clamped = Math.max(-200, Math.min(100, diff))
-    setOffset(clamped)
+    const diff = e.touches[0].clientX - startX.current
+    setOffset(Math.max(-100, Math.min(80, diff)))
   }
 
   function handleTouchEnd() {
     setSwiping(false)
-    if (offset > 80) {
-      // Right swipe: complete
+    if (offset > 60) {
       onToggle?.(task.id)
-      setOffset(0)
-    } else if (offset < -80) {
-      // Left swipe: show actions (snap to reveal)
-      setOffset(-180)
-    } else {
-      setOffset(0)
+    } else if (offset < -60) {
+      onShowActions?.(task)
     }
-  }
-
-  function closeActions() {
     setOffset(0)
   }
 
   return (
     <div className="relative overflow-hidden rounded-lg mb-2">
-      {/* Action strip (revealed on left swipe) */}
-      <div className="absolute inset-y-0 right-0 flex items-stretch">
-        <button
-          onClick={() => { onToggle?.(task.id); closeActions() }}
-          className="w-11 flex items-center justify-center bg-success text-white text-xs font-body"
-        >
-          ✓
-        </button>
-        <button
-          onClick={() => { onMove?.(task.id); closeActions() }}
-          className="w-11 flex items-center justify-center bg-accent text-white text-xs font-body"
-        >
-          →
-        </button>
-        <button
-          onClick={() => { onCopy?.(task.id); closeActions() }}
-          className="w-11 flex items-center justify-center bg-accent-warm text-white text-xs font-body"
-        >
-          📋
-        </button>
-        <button
-          onClick={() => { onBacklog?.(task.id); closeActions() }}
-          className="w-11 flex items-center justify-center bg-text-tertiary text-white text-xs font-body"
-        >
-          📥
-        </button>
-        <button
-          onClick={() => { onDelete?.(task.id); closeActions() }}
-          className="w-11 flex items-center justify-center bg-accent-pink text-white text-xs font-body"
-        >
-          ✕
-        </button>
-      </div>
-
-      {/* Swipeable content */}
       <div
-        className={`relative bg-bg-elevated px-4 py-3 flex items-center gap-3 ${
+        className={`relative bg-bg-elevated px-4 py-3 flex items-center gap-2 ${
           !swiping ? 'transition-transform duration-150 ease-out' : ''
         }`}
         style={{ transform: `translateX(${offset}px)` }}
@@ -104,6 +56,21 @@ export default function TaskItem({ task, onToggle, onDelete, onMove, onCopy, onB
             ↩ {toShortDate(parseISO(task.movedFrom))}
           </span>
         )}
+
+        {/* Three-dot menu */}
+        <button
+          onClick={(e) => {
+            e.stopPropagation()
+            onShowActions?.(task)
+          }}
+          className="shrink-0 w-6 h-6 flex items-center justify-center text-text-tertiary hover:text-text-secondary transition-colors duration-150"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="5" r="2" />
+            <circle cx="12" cy="12" r="2" />
+            <circle cx="12" cy="19" r="2" />
+          </svg>
+        </button>
       </div>
     </div>
   )

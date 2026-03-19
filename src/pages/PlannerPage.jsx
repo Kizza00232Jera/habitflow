@@ -17,6 +17,7 @@ import HabitForm from '../components/habits/HabitForm'
 import TaskForm from '../components/tasks/TaskForm'
 import WeekTaskList from '../components/tasks/WeekTaskList'
 import MoveTaskSheet from '../components/tasks/MoveTaskSheet'
+import TaskActionSheet from '../components/tasks/TaskActionSheet'
 import Backlog from '../components/tasks/Backlog'
 
 export default function PlannerPage() {
@@ -29,6 +30,7 @@ export default function PlannerPage() {
   const [activeWeekDays, setActiveWeekDays] = useState([])
   const [weekTasks, setWeekTasks] = useState([])
   const [moveTask, setMoveTask] = useState(null)
+  const [actionTask, setActionTask] = useState(null)
 
   const habits = useHabitStore((s) => s.habits)
   const completions = useHabitStore((s) => s.completions)
@@ -188,13 +190,7 @@ export default function PlannerPage() {
               weekDays={activeWeekDays}
               tasks={weekTasks}
               onToggle={handleToggleTask}
-              onDelete={handleDeleteTask}
-              onMove={handleMoveTask}
-              onCopy={(id) => {
-                const task = weekTasks.find((t) => t.id === id)
-                if (task) setMoveTask(task)
-              }}
-              onBacklog={handleBacklogTask}
+              onShowActions={setActionTask}
             />
           )}
         </div>
@@ -308,6 +304,16 @@ export default function PlannerPage() {
         task={moveTask}
         onMove={handleConfirmMove}
         onCopy={handleCopyTask}
+      />
+      <TaskActionSheet
+        open={!!actionTask}
+        onClose={() => setActionTask(null)}
+        task={actionTask}
+        onToggle={handleToggleTask}
+        onMove={(task) => { setMoveTask(task); setActionTask(null) }}
+        onCopy={(task) => { setMoveTask(task); setActionTask(null) }}
+        onUnschedule={async (id) => { await handleBacklogTask(id); setActionTask(null) }}
+        onDelete={async (id) => { await handleDeleteTask(id); setActionTask(null) }}
       />
       <Backlog
         open={showBacklog}

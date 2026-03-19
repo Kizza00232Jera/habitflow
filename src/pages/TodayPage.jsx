@@ -10,6 +10,8 @@ import ProgressBar from '../components/ui/ProgressBar'
 import EmptyState from '../components/ui/EmptyState'
 import HabitForm from '../components/habits/HabitForm'
 import TaskForm from '../components/tasks/TaskForm'
+import TaskActionSheet from '../components/tasks/TaskActionSheet'
+import MoveTaskSheet from '../components/tasks/MoveTaskSheet'
 
 export default function TodayPage() {
   const today = getToday()
@@ -27,6 +29,9 @@ export default function TodayPage() {
   const [showFabMenu, setShowFabMenu] = useState(false)
   const [showHabitForm, setShowHabitForm] = useState(false)
   const [showTaskForm, setShowTaskForm] = useState(false)
+  const [actionTask, setActionTask] = useState(null)
+  const [moveTask, setMoveTask] = useState(null)
+  const [moveMode, setMoveMode] = useState('move')
   const inputRef = useRef(null)
 
   const activeHabits = habits.filter((h) => {
@@ -82,6 +87,16 @@ export default function TodayPage() {
     await useTaskStore.getState().addTask({ text, date: today })
     setNewTaskText('')
     setAddingTask(false)
+    await loadTasks()
+  }
+
+  async function handleMoveTask(taskId, newDate) {
+    await useTaskStore.getState().moveTask(taskId, newDate)
+    await loadTasks()
+  }
+
+  async function handleCopyTask(taskId, targetDate) {
+    await useTaskStore.getState().copyTask(taskId, targetDate)
     await loadTasks()
   }
 
@@ -167,8 +182,7 @@ export default function TodayPage() {
                   key={task.id}
                   task={task}
                   onToggle={handleToggleTask}
-                  onDelete={handleDeleteTask}
-                  onBacklog={handleBacklogTask}
+                  onShowActions={setActionTask}
                 />
               ))}
             </div>
@@ -241,7 +255,6 @@ export default function TodayPage() {
         </div>
       </div>
 
-      {/* Forms (rendered via portal in BottomSheet) */}
       <HabitForm
         open={showHabitForm}
         onClose={() => setShowHabitForm(false)}
@@ -251,6 +264,23 @@ export default function TodayPage() {
         open={showTaskForm}
         onClose={() => setShowTaskForm(false)}
         onSubmit={handleAddTasks}
+      />
+      <TaskActionSheet
+        open={!!actionTask}
+        onClose={() => setActionTask(null)}
+        task={actionTask}
+        onToggle={handleToggleTask}
+        onMove={(task) => { setMoveTask(task); setMoveMode('move'); setActionTask(null) }}
+        onCopy={(task) => { setMoveTask(task); setMoveMode('copy'); setActionTask(null) }}
+        onUnschedule={async (id) => { await handleBacklogTask(id); setActionTask(null) }}
+        onDelete={async (id) => { await handleDeleteTask(id); setActionTask(null) }}
+      />
+      <MoveTaskSheet
+        open={!!moveTask}
+        onClose={() => setMoveTask(null)}
+        task={moveTask}
+        onMove={handleMoveTask}
+        onCopy={handleCopyTask}
       />
     </div>
   )
