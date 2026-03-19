@@ -1,5 +1,8 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import usePersistence from './hooks/usePersistence'
+import { seedIfEmpty } from './db/seed'
+import { useSettingsStore } from './store/settingsStore'
+import { useHabitStore } from './store/habitStore'
 import TodayPage from './pages/TodayPage'
 import MonthPage from './pages/MonthPage'
 import WeekPage from './pages/WeekPage'
@@ -21,9 +24,28 @@ const PAGES = {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('today')
+  const [ready, setReady] = useState(false)
   usePersistence()
 
+  useEffect(() => {
+    async function init() {
+      await seedIfEmpty()
+      await useSettingsStore.getState().loadSettings()
+      await useHabitStore.getState().loadHabits()
+      setReady(true)
+    }
+    init()
+  }, [])
+
   const Page = PAGES[activeTab]
+
+  if (!ready) {
+    return (
+      <div className="flex items-center justify-center min-h-dvh bg-bg-primary">
+        <div className="text-text-secondary font-body text-sm">Loading...</div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col min-h-dvh bg-bg-primary">

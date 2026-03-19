@@ -1,0 +1,113 @@
+import { create } from 'zustand'
+import { db } from '../db/habitflowDB'
+
+export const useHabitStore = create((set, get) => ({
+  habits: [],
+  completions: [],
+
+  // Load all habits from Dexie
+  loadHabits: async () => {
+    const habits = await db.habits.orderBy('order').toArray()
+    set({ habits })
+  },
+
+  // Load completions for a given month (YYYY-MM format)
+  loadCompletions: async (monthStr) => {
+    const startDate = `${monthStr}-01`
+    const endDate = `${monthStr}-31`
+    const completions = await db.habitCompletions
+      .where('date')
+      .between(startDate, endDate, true, true)
+      .toArray()
+    set({ completions })
+  },
+
+  // Add a new habit
+  addHabit: async ({ name, emoji, color }) => {
+    const habits = get().habits
+    const maxOrder = habits.length > 0
+      ? Math.max(...habits.map(h => h.order))
+      : -1
+    const id = await db.habits.add({
+      name,
+      emoji,
+      color,
+      createdAt: new Date().toISOString().split('T')[0],
+      archivedAt: null,
+      order: maxOrder + 1,
+    })
+    await get().loadHabits()
+    return id
+  },
+
+  // Update a habit's name, emoji, or color
+  updateHabit: async (id, updates) => {
+    await db.habits.update(id, updates)
+    await get().loadHabits()
+  },
+
+  // Archive a habit (sets archivedAt to today)
+  archiveHabit: async (id) => {
+    await db.habits.update(id, {
+      archivedAt: new Date().toISOString().split('T')[0],
+    })
+    await get().loadHabits()
+  },
+
+  // Restore an archived habit
+  restoreHabit: async (id) => {
+    await db.habits.update(id, { archivedAt: null })
+    await get().loadHabits()
+  },
+
+  // Delete a habit only if it has zero completions
+  deleteHabit: async (id) => {
+    const completionCount = await db.habitCompletions
+      .where('habitId')
+      .equals(id)
+      .count()
+    if (completionCount > 0) {
+      await get().archiveHabit(id)
+      return false // archived instead of deleted
+    }
+    await db.habits.delete(id)
+    await get().loadHabits()
+    return true
+  },
+
+  // Toggle a habit completion for a specific date
+  toggleCompletion: async (habitId, date) => {
+    const existing = await db.habitCompletions
+      .where('[habitId+date]')
+      .equals([habitId, date])
+      .first()
+
+    if (existing) {
+      await db.habitCompletions.delete(existing.id)
+    } else {
+      await db.habitCompletions.add({ habitId, date, done: true })
+    }
+
+    // Reload completions for the month of this date
+    const monthStr = date.substring(0, 7)
+    await get().loadCompletions(monthStr)
+  },
+
+  // Check if a habit is completed on a specific date
+  isCompleted: (habitId, date) => {
+    return get().completions.some(
+      (c) => c.habitId === habitId && c.date === date && c.done
+    )
+  },
+
+  // Reorder habits (drag-and-drop support)
+  reorderHabits: async (orderedIds) => {
+    const tx = db.transaction('rw', db.habits, async () => {
+      for (let i = 0; i < orderedIds.length; i++) {
+        await db.habits.update(orderedIds[i], { order: i })
+      }
+    })
+    await tx
+    await get().loadHabits()
+  },
+}))
