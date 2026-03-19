@@ -80,8 +80,7 @@ export default function TodayPage({ refreshKey }) {
     setEmailSending(true)
     try {
       const s = await db.appSettings.get('settings')
-      const supabaseUrl = s?.supabaseUrl || import.meta.env.VITE_SUPABASE_URL || ''
-      await sendWeeklySummary(s.emailAddress, supabaseUrl)
+      await sendWeeklySummary(s.emailAddress)
       setEmailSent(true)
       setShowEmailBanner(false)
       setTimeout(() => setEmailSent(false), 4000)

@@ -253,8 +253,7 @@ export default function SettingsPage() {
                     onClick={async () => {
                       setTestEmailStatus('sending')
                       try {
-                        const supabaseUrl = settings.supabaseUrl || import.meta.env.VITE_SUPABASE_URL || ''
-                        await sendWeeklySummary(settings.emailAddress, supabaseUrl)
+                        await sendWeeklySummary(settings.emailAddress)
                         setTestEmailStatus('success')
                       } catch {
                         setTestEmailStatus('error')
@@ -269,28 +268,13 @@ export default function SettingsPage() {
                       : testEmailStatus === 'success'
                       ? 'Sent!'
                       : testEmailStatus === 'error'
-                      ? 'Failed — check Supabase URL'
+                      ? 'Failed — check EmailJS config'
                       : 'Send test email'}
                   </button>
                 )}
               </>
             )}
           </div>
-
-          {settings.emailSummaryEnabled && (
-            <div className="mt-2 bg-bg-elevated rounded-lg px-4 py-3">
-              <label className="text-[11px] font-body text-text-tertiary block mb-1.5">
-                Supabase Project URL
-              </label>
-              <input
-                type="url"
-                value={settings.supabaseUrl || ''}
-                onChange={(e) => updateSettings({ supabaseUrl: e.target.value })}
-                placeholder="https://your-project.supabase.co"
-                className="w-full bg-bg-primary rounded-lg px-3 py-2 text-xs font-mono text-text-primary placeholder-text-tertiary outline-none border border-border focus:border-accent transition-colors duration-150"
-              />
-            </div>
-          )}
         </section>
 
         {/* Data Management */}

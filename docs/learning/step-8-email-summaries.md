@@ -2,153 +2,165 @@
 
 ## What We Built
 
-An optional feature that sends a weekly email summary of your habits and tasks. The email arrives on Monday morning (triggered when you open the app) and covers the previous week.
+An optional feature that sends a weekly email summary of your habits and tasks. The email is triggered on Monday morning when you open the app and covers the previous week.
 
 ## Architecture Overview
 
 ```
-Phone (PWA)                     Cloud
-┌─────────────┐    POST JSON    ┌────────────────────────┐
-│ emailUtils  │ ──────────────> │ Supabase Edge Function │
-│ (aggregate  │                 │ (Deno runtime)         │
-│  week data) │                 │                        │
-└─────────────┘                 │  1. Receive stats      │
-                                │  2. Build HTML email   │
-                                │  3. Send via Resend    │
-                                └────────────────────────┘
-                                         │
-                                         ▼
-                                    ┌──────────┐
-                                    │  Resend  │
-                                    │  (email  │
-                                    │  service)│
-                                    └──────────┘
-                                         │
-                                         ▼
-                                    📧 User's inbox
+Phone (PWA)
+┌──────────────────────────────┐
+│ 1. buildWeeklySummary()      │
+│    (aggregates IndexedDB)    │
+│                              │
+│ 2. buildEmailHtml()          │
+│    (generates dark-themed    │
+│     HTML email string)       │
+│                              │
+│ 3. emailjs.send()            │
+│    (sends HTML to EmailJS)   │
+└──────────────┬───────────────┘
+               │ HTTPS POST
+               ▼
+         ┌───────────┐
+         │  EmailJS   │
+         │  (routes   │
+         │  to Gmail/ │
+         │  Outlook)  │
+         └─────┬─────┘
+               │
+               ▼
+          📧 User's inbox
 ```
+
+No backend needed — everything happens in the browser.
 
 ## Key Files
 
 | File | Purpose |
 |------|---------|
-| `src/utils/emailUtils.js` | Aggregates data from IndexedDB into a JSON payload |
-| `supabase/functions/send-weekly-summary/index.ts` | Edge Function that builds HTML and sends via Resend |
+| `src/utils/emailUtils.js` | Data aggregation, HTML builder, EmailJS send |
 | `src/pages/TodayPage.jsx` | Monday morning banner — "Send Weekly Summary?" |
-| `src/pages/SettingsPage.jsx` | Email toggle, address input, Supabase URL, test send |
+| `src/pages/SettingsPage.jsx` | Email toggle, address input, test send button |
+| `.env` | EmailJS service ID, template ID, public key |
 
 ## How emailUtils.js Works
 
 ### buildWeeklySummary()
 
-This function collects all the data for the previous week:
+Collects all data for the previous week from IndexedDB:
 
 ```js
 export async function buildWeeklySummary(weekStartsOn = 1) {
-  // 1. Calculate "last week" date range
-  const lastWeekEnd = /* Sunday before this Monday */
-  const lastWeekStart = /* Monday of that week */
+  // 1. Calculate "last week" date range (Mon-Sun or Sun-Sat)
+  const lastWeekStart = startOfWeek(...)
+  const lastWeekEnd = ...
 
-  // 2. Load all data from IndexedDB
+  // 2. Load all data from IndexedDB via Dexie
   const habits = await db.habits.toArray()
   const completions = await db.habitCompletions.toArray()
   const tasks = await db.tasks.toArray()
 
-  // 3. For each habit, count scheduled days vs completed days
-  // Uses isHabitScheduledForDate() to respect repeatDays/customDates
+  // 3. For each habit: count scheduled days vs completed days
+  //    Uses isHabitScheduledForDate() to respect repeatDays/customDates
 
-  // 4. For tasks, count completed/moved/incomplete
+  // 4. For tasks: count completed / moved / incomplete
 
-  // 5. Generate insights: "what went well" (>80%) and "needs work" (<50%)
+  // 5. Generate insights:
+  //    "what went well" = habits with >= 80% completion
+  //    "needs work" = habits with < 50% completion
 
-  return { weekStart, weekEnd, habits, tasks, insights, overallHabitPercent }
+  return { weekLabel, habits, tasks, insights, overallHabitPercent }
 }
 ```
 
-Key concept: **The PWA aggregates data client-side** and sends a JSON payload to the server. The server never touches your database — it only receives pre-processed stats.
+### buildEmailHtml()
+
+Generates a complete HTML email using template literals with inline CSS. Email clients strip `<style>` tags, so every style must be inline.
+
+Key email HTML rules:
+- Use `<table>` for layout (not flexbox/grid — email clients don't support them)
+- All styles inline (`style="..."`)
+- Web-safe fonts with fallbacks
+- No CSS variables
+- Test in Gmail, Outlook, and Apple Mail
 
 ### sendWeeklySummary()
 
-Sends the payload to your Supabase Edge Function:
+Ties it all together:
 
 ```js
-export async function sendWeeklySummary(email, supabaseUrl) {
-  const summary = await buildWeeklySummary()
+export async function sendWeeklySummary(email) {
+  // 1. Aggregate data
+  const summary = await buildWeeklySummary(weekStartsOn)
 
-  const response = await fetch(`${supabaseUrl}/functions/v1/send-weekly-summary`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, ...summary }),
-  })
+  // 2. Build HTML
+  const html = buildEmailHtml(summary)
 
-  // Update lastEmailSentWeek to prevent duplicate sends
+  // 3. Send via EmailJS
+  await emailjs.send(serviceId, templateId, {
+    to_email: email,
+    subject: `HabitFlow Weekly Summary — ${summary.weekLabel}`,
+    html_content: html,
+  }, publicKey)
+
+  // 4. Record that we sent this week (prevents duplicates)
   await db.appSettings.update('settings', {
     lastEmailSentWeek: summary.weekStart,
   })
 }
 ```
 
-## How the Edge Function Works
+## Why EmailJS?
 
-Supabase Edge Functions run on **Deno** (not Node.js). They're serverless — you deploy once and they scale automatically.
+We originally planned Supabase Edge Functions + Resend, but:
+- Resend's test domain only sends to the account owner's email
+- Supabase Edge Functions add backend complexity
+- EmailJS sends from the browser — no server needed
+- 200 free emails/month (plenty for weekly summaries)
+- Sends to any email address, no domain verification
 
-```ts
-serve(async (req) => {
-  // 1. Parse the JSON body
-  const { email, weekLabel, habits, tasks, insights } = await req.json()
+## EmailJS Setup
 
-  // 2. Build HTML email using template literals
-  const html = buildEmailHtml({ weekLabel, habits, tasks, insights })
+### 1. Create account
+Go to [emailjs.com](https://emailjs.com) and sign up.
 
-  // 3. Send via Resend API
-  await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${RESEND_API_KEY}` },
-    body: JSON.stringify({ from, to: [email], subject, html })
-  })
-})
+### 2. Add an Email Service
+- Go to **Email Services** → **Add New Service**
+- Choose your email provider (Gmail, Outlook, etc.)
+- Connect your account
+- Copy the **Service ID** (e.g., `service_abc123`)
+
+### 3. Create an Email Template
+- Go to **Email Templates** → **Create New Template**
+- Set the **Subject** field to: `{{subject}}`
+- Set the **Content** field to: `{{{html_content}}}` (triple braces = raw HTML, not escaped)
+- Set **To Email** to: `{{to_email}}`
+- Copy the **Template ID** (e.g., `template_xyz789`)
+
+### 4. Get your Public Key
+- Go to **Account** → **General**
+- Copy your **Public Key**
+
+### 5. Add to .env
+```
+VITE_EMAILJS_SERVICE_ID=service_abc123
+VITE_EMAILJS_TEMPLATE_ID=template_xyz789
+VITE_EMAILJS_PUBLIC_KEY=your_public_key_here
 ```
 
-### Why inline HTML instead of react-email?
-
-Edge Functions run on Deno, which doesn't easily support React rendering. We use **inline HTML with template literals** — the email is built as a string with inline CSS (required for email compatibility). This is actually simpler and more reliable for email rendering across Gmail, Outlook, Apple Mail, etc.
-
-### Email HTML rules
-
-Email clients strip `<style>` tags and ignore most CSS. Rules:
-- All styles must be **inline** (`style="..."`)
-- Use `<table>` for layout, not flexbox/grid
-- No CSS variables, no gradients in Outlook
-- Use web-safe fallback fonts
-- Test in multiple clients
-
-## CORS Handling
-
-Since the PWA runs on a different domain than Supabase, we need CORS headers:
-
-```ts
-if (req.method === 'OPTIONS') {
-  return new Response(null, {
-    status: 204,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    },
-  })
-}
-```
-
-The browser sends a **preflight OPTIONS request** before the actual POST. The function must respond to both.
+### 6. Test
+- Run `npm run dev`
+- Go to Settings → enable email summary → enter your email
+- Tap "Send test email"
+- Check your inbox
 
 ## Monday Banner Logic
 
 ```js
 async function checkEmailReminder() {
   const s = await db.appSettings.get('settings')
-  // Only if email is enabled AND address is set
   if (!s?.emailSummaryEnabled || !s?.emailAddress) return
-  // Only show on Mondays
+  // Only show on Mondays (getDay() === 1)
   if (getDay(new Date()) !== 1) return
   // Don't show if already sent this week
   if (s.lastEmailSentWeek === getToday()) return
@@ -156,51 +168,18 @@ async function checkEmailReminder() {
 }
 ```
 
-This runs on every page load. On Monday, you see a small banner asking to send the summary. Tapping "Send" triggers the full flow. Dismissing hides it for the session.
-
-## Duplicate Prevention
-
-We store `lastEmailSentWeek` in appSettings (e.g., `"2026-03-16"`). This ISO date string represents the Monday of the week. If you open the app multiple times on Monday, you only get prompted once.
-
-## Setting Up Supabase + Resend
-
-### 1. Create a Supabase project
-- Go to supabase.com → New project
-- Copy your project URL (e.g., `https://abc123.supabase.co`)
-
-### 2. Create a Resend account
-- Go to resend.com → Sign up
-- Get your API key
-- Verify your sending domain (or use their test domain for dev)
-
-### 3. Set environment variables in Supabase
-```bash
-supabase secrets set RESEND_API_KEY=re_xxxxx
-supabase secrets set FROM_EMAIL="HabitFlow <noreply@yourdomain.com>"
-```
-
-### 4. Deploy the Edge Function
-```bash
-supabase functions deploy send-weekly-summary
-```
-
-### 5. Enter the Supabase URL in Settings
-In the app's Settings page, paste your project URL under "Supabase Project URL".
-
-## Testing
-
-1. Enable email summary in Settings
-2. Enter your email address
-3. Enter your Supabase project URL
-4. Tap "Send test email"
-5. Check your inbox
+On Monday, a banner appears: "Send your weekly summary email?" with Send/Dismiss. Once sent, `lastEmailSentWeek` is updated so you won't be prompted again that week.
 
 ## What the Email Looks Like
 
-The email has a dark theme matching the app:
+Dark-themed HTML email matching the app:
 - **Header**: Orange gradient with "Weekly Summary" and date range
-- **Overall Score**: Large percentage number
+- **Overall Score**: Large percentage number (green/yellow/red based on score)
 - **Habits table**: Each habit with emoji, name, progress bar, completion count
-- **Tasks stats**: Three columns — Completed / Moved / Incomplete
-- **Insights**: "What went well" (green) and "Room for improvement" (amber)
+- **Tasks stats**: Three columns — Completed (green) / Moved (amber) / Incomplete (red)
+- **Insights**: "What went well" (green list) and "Room for improvement" (amber list)
 - **Footer**: "Sent from HabitFlow"
+
+## Security Note
+
+The EmailJS public key is exposed in client-side code. This is by design — it can only trigger YOUR specific email templates. An attacker could spam your email quota, but they can't send arbitrary emails. For a personal app, this is acceptable.
