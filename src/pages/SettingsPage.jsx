@@ -311,6 +311,12 @@ export default function SettingsPage() {
                 <p className="text-xs font-body text-text-primary mb-3">
                   This will permanently delete all habits, tasks, and settings. This cannot be undone.
                 </p>
+                <button
+                  onClick={handleExport}
+                  className="w-full py-2 mb-3 rounded-lg text-xs font-body font-medium bg-accent/15 text-accent active:scale-[0.98] transition-transform duration-100"
+                >
+                  Export data first
+                </button>
                 <div className="flex gap-2">
                   <button
                     onClick={() => setShowClearConfirm(false)}
