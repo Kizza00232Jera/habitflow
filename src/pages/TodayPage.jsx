@@ -279,6 +279,7 @@ export default function TodayPage() {
         open={!!moveTask}
         onClose={() => setMoveTask(null)}
         task={moveTask}
+        initialMode={moveMode}
         onMove={handleMoveTask}
         onCopy={handleCopyTask}
       />

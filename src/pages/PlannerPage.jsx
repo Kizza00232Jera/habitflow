@@ -30,6 +30,7 @@ export default function PlannerPage() {
   const [activeWeekDays, setActiveWeekDays] = useState([])
   const [weekTasks, setWeekTasks] = useState([])
   const [moveTask, setMoveTask] = useState(null)
+  const [moveMode, setMoveMode] = useState('move')
   const [actionTask, setActionTask] = useState(null)
   const [unscheduledCount, setUnscheduledCount] = useState(0)
 
@@ -310,6 +311,7 @@ export default function PlannerPage() {
         open={!!moveTask}
         onClose={() => setMoveTask(null)}
         task={moveTask}
+        initialMode={moveMode}
         onMove={handleConfirmMove}
         onCopy={handleCopyTask}
       />
@@ -318,8 +320,8 @@ export default function PlannerPage() {
         onClose={() => setActionTask(null)}
         task={actionTask}
         onToggle={handleToggleTask}
-        onMove={(task) => { setMoveTask(task); setActionTask(null) }}
-        onCopy={(task) => { setMoveTask(task); setActionTask(null) }}
+        onMove={(task) => { setMoveTask(task); setMoveMode('move'); setActionTask(null) }}
+        onCopy={(task) => { setMoveTask(task); setMoveMode('copy'); setActionTask(null) }}
         onUnschedule={async (id) => { await handleBacklogTask(id); setActionTask(null) }}
         onDelete={async (id) => { await handleDeleteTask(id); setActionTask(null) }}
       />

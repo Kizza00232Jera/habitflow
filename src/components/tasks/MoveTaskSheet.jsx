@@ -4,8 +4,8 @@ import { toDateString, toDayName } from '../../utils/dateUtils'
 import { getSuggestedDay } from '../../store/taskStore'
 import BottomSheet from '../ui/BottomSheet'
 
-export default function MoveTaskSheet({ open, onClose, task, onMove, onCopy }) {
-  const [mode, setMode] = useState('move') // 'move' or 'copy'
+export default function MoveTaskSheet({ open, onClose, task, onMove, onCopy, initialMode = 'move' }) {
+  const [mode, setMode] = useState(initialMode)
   const [suggestedDay, setSuggestedDay] = useState(null)
 
   // Generate next 14 days
@@ -14,9 +14,10 @@ export default function MoveTaskSheet({ open, onClose, task, onMove, onCopy }) {
 
   useEffect(() => {
     if (open && task) {
+      setMode(initialMode)
       getSuggestedDay(task.text).then(setSuggestedDay)
     }
-  }, [open, task])
+  }, [open, task, initialMode])
 
   function handleSelect(date) {
     const dateStr = toDateString(date)
