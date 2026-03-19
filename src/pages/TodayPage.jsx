@@ -10,7 +10,6 @@ import TaskItem from '../components/ui/TaskItem'
 import ProgressBar from '../components/ui/ProgressBar'
 import EmptyState from '../components/ui/EmptyState'
 import HabitForm from '../components/habits/HabitForm'
-import TaskForm from '../components/tasks/TaskForm'
 import TaskActionSheet from '../components/tasks/TaskActionSheet'
 import MoveTaskSheet from '../components/tasks/MoveTaskSheet'
 import HabitActionSheet from '../components/habits/HabitActionSheet'
@@ -23,7 +22,6 @@ export default function TodayPage() {
   const toggleCompletion = useHabitStore((s) => s.toggleCompletion)
   const isCompleted = useHabitStore((s) => s.isCompleted)
   const loadCompletions = useHabitStore((s) => s.loadCompletions)
-  const addHabit = useHabitStore((s) => s.addHabit)
   const updateHabit = useHabitStore((s) => s.updateHabit)
   const archiveHabit = useHabitStore((s) => s.archiveHabit)
   const deleteHabit = useHabitStore((s) => s.deleteHabit)
@@ -34,10 +32,8 @@ export default function TodayPage() {
   const [tasks, setTasks] = useState([])
   const [newTaskText, setNewTaskText] = useState('')
   const [addingTask, setAddingTask] = useState(false)
-  const [showFabMenu, setShowFabMenu] = useState(false)
-  const [showHabitForm, setShowHabitForm] = useState(false)
   const [editHabit, setEditHabit] = useState(null)
-  const [showTaskForm, setShowTaskForm] = useState(false)
+  const [showEditHabitForm, setShowEditHabitForm] = useState(false)
   const [actionTask, setActionTask] = useState(null)
   const [actionHabit, setActionHabit] = useState(null)
   const [moveTask, setMoveTask] = useState(null)
@@ -145,25 +141,16 @@ export default function TodayPage() {
     await loadTasks()
   }
 
-  async function handleAddTasks({ text, dates }) {
-    for (const date of dates) {
-      await useTaskStore.getState().addTask({ text, date })
-    }
-    await loadTasks()
-  }
-
-  async function handleAddHabit(data) {
+  async function handleEditHabitSubmit(data) {
     if (editHabit) {
       await updateHabit(editHabit.id, data)
       setEditHabit(null)
-    } else {
-      await addHabit(data)
     }
   }
 
   function handleEditHabit(habit) {
     setEditHabit(habit)
-    setShowHabitForm(true)
+    setShowEditHabitForm(true)
   }
 
   async function handleSkipToday(habit, isAlreadySkipped) {
@@ -333,53 +320,12 @@ export default function TodayPage() {
           )}
         </section>
 
-        {/* FAB — sticky at bottom of scroll area */}
-        <div className="sticky bottom-4 flex justify-end pt-4 pointer-events-none">
-          <div className="pointer-events-auto flex flex-col items-end gap-2">
-            {showFabMenu && (
-              <>
-                <button
-                  onClick={() => {
-                    setShowFabMenu(false)
-                    setEditHabit(null)
-                    setShowHabitForm(true)
-                  }}
-                  className="flex items-center gap-2 bg-bg-surface border border-border rounded-xl px-4 py-2.5 shadow-lg active:scale-95 transition-transform duration-100"
-                >
-                  <span className="text-sm">🎯</span>
-                  <span className="text-xs font-body font-medium text-text-primary">Add Habit</span>
-                </button>
-                <button
-                  onClick={() => {
-                    setShowFabMenu(false)
-                    setShowTaskForm(true)
-                  }}
-                  className="flex items-center gap-2 bg-bg-surface border border-border rounded-xl px-4 py-2.5 shadow-lg active:scale-95 transition-transform duration-100"
-                >
-                  <span className="text-sm">📝</span>
-                  <span className="text-xs font-body font-medium text-text-primary">Add Task</span>
-                </button>
-              </>
-            )}
-            <button
-              onClick={() => setShowFabMenu(!showFabMenu)}
-              className={`w-14 h-14 bg-accent rounded-2xl flex items-center justify-center shadow-lg shadow-accent/25 active:scale-95 transition-all duration-150 ${
-                showFabMenu ? 'rotate-45' : ''
-              }`}
-            >
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-            </button>
-          </div>
-        </div>
       </div>
 
       <HabitForm
-        open={showHabitForm}
-        onClose={() => { setShowHabitForm(false); setEditHabit(null) }}
-        onSubmit={handleAddHabit}
+        open={showEditHabitForm}
+        onClose={() => { setShowEditHabitForm(false); setEditHabit(null) }}
+        onSubmit={handleEditHabitSubmit}
         editHabit={editHabit}
       />
       <HabitActionSheet
@@ -391,11 +337,6 @@ export default function TodayPage() {
         onEdit={handleEditHabit}
         onArchive={async (id) => { await archiveHabit(id); setActionHabit(null) }}
         onDelete={async (id) => { await deleteHabit(id); setActionHabit(null) }}
-      />
-      <TaskForm
-        open={showTaskForm}
-        onClose={() => setShowTaskForm(false)}
-        onSubmit={handleAddTasks}
       />
       <TaskActionSheet
         open={!!actionTask}

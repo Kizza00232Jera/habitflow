@@ -1,16 +1,23 @@
 import { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import usePersistence from './hooks/usePersistence'
 import { seedIfEmpty } from './db/seed'
 import { useSettingsStore } from './store/settingsStore'
 import { useHabitStore } from './store/habitStore'
+import { useTaskStore } from './store/taskStore'
 import TodayPage from './pages/TodayPage'
 import PlannerPage from './pages/PlannerPage'
 import StatsPage from './pages/StatsPage'
 import SettingsPage from './pages/SettingsPage'
+import HabitForm from './components/habits/HabitForm'
+import TaskForm from './components/tasks/TaskForm'
 
-const TABS = [
+const LEFT_TABS = [
   { id: 'today', label: 'Today', icon: TodayIcon },
   { id: 'planner', label: 'Planner', icon: PlannerIcon },
+]
+
+const RIGHT_TABS = [
   { id: 'stats', label: 'Stats', icon: StatsIcon },
   { id: 'settings', label: 'Settings', icon: SettingsIcon },
 ]
@@ -25,6 +32,9 @@ const PAGES = {
 export default function App() {
   const [activeTab, setActiveTab] = useState('today')
   const [ready, setReady] = useState(false)
+  const [showAddMenu, setShowAddMenu] = useState(false)
+  const [showHabitForm, setShowHabitForm] = useState(false)
+  const [showTaskForm, setShowTaskForm] = useState(false)
   usePersistence()
 
   useEffect(() => {
@@ -38,6 +48,16 @@ export default function App() {
   }, [])
 
   const Page = PAGES[activeTab]
+
+  async function handleAddHabit(data) {
+    await useHabitStore.getState().addHabit(data)
+  }
+
+  async function handleAddTasks({ text, dates }) {
+    for (const date of dates) {
+      await useTaskStore.getState().addTask({ text, date })
+    }
+  }
 
   if (!ready) {
     return (
@@ -53,25 +73,97 @@ export default function App() {
         <Page />
       </main>
 
-      <nav className="shrink-0 bg-bg-surface border-t border-border">
-        <div className="flex justify-around items-center h-16 px-2">
-          {TABS.map(({ id, label, icon: Icon }) => {
-            const isActive = activeTab === id
-            return (
-              <button
-                key={id}
-                onClick={() => setActiveTab(id)}
-                className={`flex flex-col items-center gap-1 py-2 px-3 transition-all duration-150 ease-out ${
-                  isActive ? 'text-accent' : 'text-text-tertiary'
-                }`}
-              >
-                <Icon active={isActive} />
-                <span className="text-[10px] font-body font-medium">{label}</span>
-              </button>
-            )
-          })}
+      {/* Nav bar with center FAB */}
+      <nav className="shrink-0 bg-bg-surface border-t border-border relative">
+        <div className="flex items-center h-16 px-2">
+          {/* Left tabs */}
+          {LEFT_TABS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              onClick={() => setActiveTab(id)}
+              className={`flex-1 flex flex-col items-center gap-1 py-2 transition-all duration-150 ease-out ${
+                activeTab === id ? 'text-accent' : 'text-text-tertiary'
+              }`}
+            >
+              <Icon active={activeTab === id} />
+              <span className="text-[10px] font-body font-medium">{label}</span>
+            </button>
+          ))}
+
+          {/* Center FAB */}
+          <div className="flex-1 flex justify-center">
+            <button
+              onClick={() => setShowAddMenu(!showAddMenu)}
+              className={`w-14 h-14 -mt-8 bg-accent rounded-2xl flex items-center justify-center shadow-lg shadow-accent/25 active:scale-95 transition-all duration-150 ${
+                showAddMenu ? 'rotate-45' : ''
+              }`}
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+            </button>
+          </div>
+
+          {/* Right tabs */}
+          {RIGHT_TABS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              onClick={() => setActiveTab(id)}
+              className={`flex-1 flex flex-col items-center gap-1 py-2 transition-all duration-150 ease-out ${
+                activeTab === id ? 'text-accent' : 'text-text-tertiary'
+              }`}
+            >
+              <Icon active={activeTab === id} />
+              <span className="text-[10px] font-body font-medium">{label}</span>
+            </button>
+          ))}
         </div>
       </nav>
+
+      {/* Add menu (portal) */}
+      {showAddMenu && createPortal(
+        <div className="fixed inset-0" onClick={() => setShowAddMenu(false)}>
+          <div
+            className="absolute bottom-20 left-1/2 -translate-x-1/2 flex flex-col gap-2 items-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => {
+                setShowAddMenu(false)
+                setShowHabitForm(true)
+              }}
+              className="flex items-center gap-2 bg-bg-surface border border-border rounded-xl px-5 py-3 shadow-lg active:scale-95 transition-transform duration-100"
+            >
+              <span className="text-sm">🎯</span>
+              <span className="text-xs font-body font-medium text-text-primary">Add Habit</span>
+            </button>
+            <button
+              onClick={() => {
+                setShowAddMenu(false)
+                setShowTaskForm(true)
+              }}
+              className="flex items-center gap-2 bg-bg-surface border border-border rounded-xl px-5 py-3 shadow-lg active:scale-95 transition-transform duration-100"
+            >
+              <span className="text-sm">📝</span>
+              <span className="text-xs font-body font-medium text-text-primary">Add Task</span>
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Global forms */}
+      <HabitForm
+        open={showHabitForm}
+        onClose={() => setShowHabitForm(false)}
+        onSubmit={handleAddHabit}
+      />
+      <TaskForm
+        open={showTaskForm}
+        onClose={() => setShowTaskForm(false)}
+        onSubmit={handleAddTasks}
+      />
     </div>
   )
 }

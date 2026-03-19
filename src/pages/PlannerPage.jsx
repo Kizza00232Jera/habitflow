@@ -15,7 +15,6 @@ import { db } from '../db/habitflowDB'
 import MonthGrid from '../components/habits/MonthGrid'
 import HabitForm from '../components/habits/HabitForm'
 import HabitActionSheet from '../components/habits/HabitActionSheet'
-import TaskForm from '../components/tasks/TaskForm'
 import WeekTaskList from '../components/tasks/WeekTaskList'
 import MoveTaskSheet from '../components/tasks/MoveTaskSheet'
 import TaskActionSheet from '../components/tasks/TaskActionSheet'
@@ -26,7 +25,6 @@ export default function PlannerPage() {
   const [plannerTab, setPlannerTab] = useState('habits') // 'habits' or 'tasks'
   const [showHabitForm, setShowHabitForm] = useState(false)
   const [editHabit, setEditHabit] = useState(null)
-  const [showTaskForm, setShowTaskForm] = useState(false)
   const [showArchived, setShowArchived] = useState(false)
   const [showBacklog, setShowBacklog] = useState(false)
   const [activeWeekDays, setActiveWeekDays] = useState([])
@@ -41,7 +39,6 @@ export default function PlannerPage() {
   const completions = useHabitStore((s) => s.completions)
   const isCompleted = useHabitStore((s) => s.isCompleted)
   const toggleCompletion = useHabitStore((s) => s.toggleCompletion)
-  const addHabit = useHabitStore((s) => s.addHabit)
   const updateHabit = useHabitStore((s) => s.updateHabit)
   const archiveHabit = useHabitStore((s) => s.archiveHabit)
   const deleteHabit = useHabitStore((s) => s.deleteHabit)
@@ -86,13 +83,10 @@ export default function PlannerPage() {
     return totalDays > 0 ? Math.round((totalCompleted / totalDays) * 100) : 0
   }, [activeHabits, completions, month])
 
-  // Habit actions
-  async function handleAddHabit(data) {
+  async function handleEditHabitSubmit(data) {
     if (editHabit) {
       await updateHabit(editHabit.id, data)
       setEditHabit(null)
-    } else {
-      await addHabit(data)
     }
   }
 
@@ -107,14 +101,6 @@ export default function PlannerPage() {
 
   async function handleDeleteHabit(id) {
     await deleteHabit(id)
-  }
-
-  // Task actions
-  async function handleAddTasks({ text, dates }) {
-    for (const date of dates) {
-      await useTaskStore.getState().addTask({ text, date })
-    }
-    await loadWeekTasks()
   }
 
   async function handleToggleTask(taskId) {
@@ -262,18 +248,6 @@ export default function PlannerPage() {
               </div>
             )}
 
-            {/* FAB — Add Habit */}
-            <div className="sticky bottom-4 flex justify-end pt-4 pointer-events-none">
-              <button
-                onClick={() => { setEditHabit(null); setShowHabitForm(true) }}
-                className="pointer-events-auto w-14 h-14 bg-accent rounded-2xl flex items-center justify-center shadow-lg shadow-accent/25 active:scale-95 transition-all duration-150"
-              >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round">
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-              </button>
-            </div>
           </>
         )}
 
@@ -301,18 +275,6 @@ export default function PlannerPage() {
               />
             )}
 
-            {/* FAB — Add Task */}
-            <div className="sticky bottom-4 flex justify-end pt-4 pointer-events-none">
-              <button
-                onClick={() => setShowTaskForm(true)}
-                className="pointer-events-auto w-14 h-14 bg-accent rounded-2xl flex items-center justify-center shadow-lg shadow-accent/25 active:scale-95 transition-all duration-150"
-              >
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round">
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-              </button>
-            </div>
           </>
         )}
       </div>
@@ -321,7 +283,7 @@ export default function PlannerPage() {
       <HabitForm
         open={showHabitForm}
         onClose={() => { setShowHabitForm(false); setEditHabit(null) }}
-        onSubmit={handleAddHabit}
+        onSubmit={handleEditHabitSubmit}
         editHabit={editHabit}
       />
       <HabitActionSheet
@@ -331,11 +293,6 @@ export default function PlannerPage() {
         onEdit={handleEditHabit}
         onArchive={handleArchiveHabit}
         onDelete={handleDeleteHabit}
-      />
-      <TaskForm
-        open={showTaskForm}
-        onClose={() => setShowTaskForm(false)}
-        onSubmit={handleAddTasks}
       />
       <MoveTaskSheet
         open={!!moveTask}
