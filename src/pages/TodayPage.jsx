@@ -2,12 +2,14 @@ import { useEffect, useState, useRef } from 'react'
 import { useHabitStore } from '../store/habitStore'
 import { useTaskStore } from '../store/taskStore'
 import { useSettingsStore } from '../store/settingsStore'
-import { getToday, getGreeting, getCurrentMonth, toShortDate, parseISO } from '../utils/dateUtils'
+import { getToday, getGreeting, getCurrentMonth } from '../utils/dateUtils'
 import { format } from 'date-fns'
 import HabitCheckbox from '../components/ui/HabitCheckbox'
 import TaskItem from '../components/ui/TaskItem'
 import ProgressBar from '../components/ui/ProgressBar'
 import EmptyState from '../components/ui/EmptyState'
+import HabitForm from '../components/habits/HabitForm'
+import TaskForm from '../components/tasks/TaskForm'
 
 export default function TodayPage() {
   const today = getToday()
@@ -17,15 +19,27 @@ export default function TodayPage() {
   const toggleCompletion = useHabitStore((s) => s.toggleCompletion)
   const isCompleted = useHabitStore((s) => s.isCompleted)
   const loadCompletions = useHabitStore((s) => s.loadCompletions)
+  const addHabit = useHabitStore((s) => s.addHabit)
 
   const [tasks, setTasks] = useState([])
   const [newTaskText, setNewTaskText] = useState('')
   const [addingTask, setAddingTask] = useState(false)
+  const [showFabMenu, setShowFabMenu] = useState(false)
+  const [showHabitForm, setShowHabitForm] = useState(false)
+  const [showTaskForm, setShowTaskForm] = useState(false)
   const inputRef = useRef(null)
 
-  const activeHabits = habits.filter((h) => !h.archivedAt)
+  const activeHabits = habits.filter((h) => {
+    if (h.archivedAt) return false
+    if (h.endDate && h.endDate < today) return false
+    if (h.createdAt && h.createdAt > today) return false
+    // Check if today's day-of-week is in repeatDays
+    const dayOfWeek = new Date().getDay()
+    const repeatDays = h.repeatDays || [0, 1, 2, 3, 4, 5, 6]
+    if (!repeatDays.includes(dayOfWeek)) return false
+    return true
+  })
 
-  // Load today's completions and tasks
   useEffect(() => {
     loadCompletions(getCurrentMonth())
     loadTasks()
@@ -36,7 +50,6 @@ export default function TodayPage() {
     setTasks(allTasks.filter((t) => t.date === today))
   }
 
-  // Calculate progress
   const habitsDone = activeHabits.filter((h) => isCompleted(h.id, today)).length
   const tasksDone = tasks.filter((t) => t.done).length
   const totalItems = activeHabits.length + tasks.length
@@ -72,6 +85,17 @@ export default function TodayPage() {
     await loadTasks()
   }
 
+  async function handleAddTasks({ text, dates }) {
+    for (const date of dates) {
+      await useTaskStore.getState().addTask({ text, date })
+    }
+    await loadTasks()
+  }
+
+  async function handleAddHabit(data) {
+    await addHabit(data)
+  }
+
   function startAddTask() {
     setAddingTask(true)
     setTimeout(() => inputRef.current?.focus(), 50)
@@ -80,7 +104,7 @@ export default function TodayPage() {
   return (
     <div className="flex-1">
       {/* Top progress bar */}
-      <ProgressBar percentage={progressPct} height={3} className="fixed top-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-40" />
+      <ProgressBar percentage={progressPct} height={3} />
 
       <div className="p-5 pt-4">
         {/* Header */}
@@ -105,7 +129,7 @@ export default function TodayPage() {
           </div>
 
           {activeHabits.length === 0 ? (
-            <EmptyState message="No habits yet. Add one from the Month tab." />
+            <EmptyState message="No habits yet. Tap + to add one." />
           ) : (
             <div className="space-y-1">
               {activeHabits.map((habit) => (
@@ -174,7 +198,60 @@ export default function TodayPage() {
             </button>
           )}
         </section>
+
+        {/* FAB — sticky at bottom of scroll area */}
+        <div className="sticky bottom-4 flex justify-end pt-4 pointer-events-none">
+          <div className="pointer-events-auto flex flex-col items-end gap-2">
+            {showFabMenu && (
+              <>
+                <button
+                  onClick={() => {
+                    setShowFabMenu(false)
+                    setShowHabitForm(true)
+                  }}
+                  className="flex items-center gap-2 bg-bg-surface border border-border rounded-xl px-4 py-2.5 shadow-lg active:scale-95 transition-transform duration-100"
+                >
+                  <span className="text-sm">🎯</span>
+                  <span className="text-xs font-body font-medium text-text-primary">Add Habit</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setShowFabMenu(false)
+                    setShowTaskForm(true)
+                  }}
+                  className="flex items-center gap-2 bg-bg-surface border border-border rounded-xl px-4 py-2.5 shadow-lg active:scale-95 transition-transform duration-100"
+                >
+                  <span className="text-sm">📝</span>
+                  <span className="text-xs font-body font-medium text-text-primary">Add Task</span>
+                </button>
+              </>
+            )}
+            <button
+              onClick={() => setShowFabMenu(!showFabMenu)}
+              className={`w-14 h-14 bg-accent rounded-2xl flex items-center justify-center shadow-lg shadow-accent/25 active:scale-95 transition-all duration-150 ${
+                showFabMenu ? 'rotate-45' : ''
+              }`}
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+            </button>
+          </div>
+        </div>
       </div>
+
+      {/* Forms (rendered via portal in BottomSheet) */}
+      <HabitForm
+        open={showHabitForm}
+        onClose={() => setShowHabitForm(false)}
+        onSubmit={handleAddHabit}
+      />
+      <TaskForm
+        open={showTaskForm}
+        onClose={() => setShowTaskForm(false)}
+        onSubmit={handleAddTasks}
+      />
     </div>
   )
 }

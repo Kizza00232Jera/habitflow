@@ -9,3 +9,21 @@ db.version(1).stores({
   movementLog: '++id, keyword, movedToDay, [keyword+movedToDay]',
   appSettings: 'id',
 })
+
+// v2: add repeatDays to habits (no index change, data-only migration)
+db.version(2).stores({
+  habits: '++id, order, archivedAt, createdAt',
+  habitCompletions: '++id, habitId, date, [habitId+date]',
+  tasks: '++id, date, done, createdAt',
+  movementLog: '++id, keyword, movedToDay, [keyword+movedToDay]',
+  appSettings: 'id',
+}).upgrade(tx => {
+  return tx.table('habits').toCollection().modify(habit => {
+    if (!habit.repeatDays) {
+      habit.repeatDays = [0, 1, 2, 3, 4, 5, 6]
+    }
+    if (habit.endDate === undefined) {
+      habit.endDate = null
+    }
+  })
+})

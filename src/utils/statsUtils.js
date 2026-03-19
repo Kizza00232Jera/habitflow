@@ -2,8 +2,10 @@ import {
   parseISO,
   startOfMonth,
   endOfMonth,
+  eachDayOfInterval,
   differenceInDays,
   isWithinInterval,
+  getDay,
   format,
 } from 'date-fns'
 
@@ -17,23 +19,24 @@ export function getHabitMonthStats(habit, completions, targetMonth) {
   // Determine the active window for this habit within the month
   const createdDate = parseISO(habit.createdAt)
   const activeFrom = createdDate > monthStart ? createdDate : monthStart
+  // End boundary: earliest of endDate, archivedAt, month end, or today
+  const endDate = habit.endDate ? parseISO(habit.endDate) : null
   const archiveDate = habit.archivedAt ? parseISO(habit.archivedAt) : null
 
-  let activeTo
-  if (archiveDate) {
-    // Archived: use the earlier of archive date, month end, or today
-    activeTo = archiveDate < monthEnd ? archiveDate : monthEnd
-    activeTo = activeTo < today ? activeTo : today
-  } else {
-    activeTo = monthEnd < today ? monthEnd : today
-  }
+  let activeTo = monthEnd < today ? monthEnd : today
+  if (endDate && endDate < activeTo) activeTo = endDate
+  if (archiveDate && archiveDate < activeTo) activeTo = archiveDate
 
   // If habit wasn't active this month at all
   if (activeFrom > activeTo) {
     return { completed: 0, activeDays: 0, percentage: 0 }
   }
 
-  const activeDays = differenceInDays(activeTo, activeFrom) + 1
+  const repeatDays = habit.repeatDays || [0, 1, 2, 3, 4, 5, 6]
+
+  // Count only days that match repeatDays pattern
+  const allDaysInRange = eachDayOfInterval({ start: activeFrom, end: activeTo })
+  const activeDays = allDaysInRange.filter((d) => repeatDays.includes(getDay(d))).length
 
   const completed = completions.filter(
     (c) =>

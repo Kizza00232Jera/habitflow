@@ -16,7 +16,9 @@ export async function seedIfEmpty() {
     color: '#3B82F6',
     createdAt: format(subDays(today, 18), 'yyyy-MM-dd'),
     archivedAt: null,
+    endDate: null,
     order: 0,
+    repeatDays: [0, 1, 2, 3, 4, 5, 6],
   })
 
   const readingId = await db.habits.add({
@@ -25,7 +27,9 @@ export async function seedIfEmpty() {
     color: '#F97316',
     createdAt: format(subDays(today, 18), 'yyyy-MM-dd'),
     archivedAt: null,
+    endDate: null,
     order: 1,
+    repeatDays: [1, 2, 3, 4, 5],
   })
 
   const meditationId = await db.habits.add({
@@ -33,8 +37,10 @@ export async function seedIfEmpty() {
     emoji: '🧘',
     color: '#8B5CF6',
     createdAt: format(subDays(today, 18), 'yyyy-MM-dd'),
-    archivedAt: format(subDays(today, 5), 'yyyy-MM-dd'), // Archived 5 days ago
+    archivedAt: null,
+    endDate: format(subDays(today, 5), 'yyyy-MM-dd'),
     order: 2,
+    repeatDays: [0, 1, 2, 3, 4, 5, 6],
   })
 
   // --- Completions (scattered over last 14 days) ---

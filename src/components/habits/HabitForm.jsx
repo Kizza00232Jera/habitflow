@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { format, addDays } from 'date-fns'
+import { toDateString } from '../../utils/dateUtils'
 import BottomSheet from '../ui/BottomSheet'
 import EmojiPicker from '../ui/EmojiPicker'
 
@@ -8,24 +10,58 @@ const COLOR_OPTIONS = [
 ]
 
 export default function HabitForm({ open, onClose, onSubmit, editHabit = null }) {
+  const today = toDateString(new Date())
+  const defaultEnd = toDateString(addDays(new Date(), 30))
+
   const [name, setName] = useState(editHabit?.name || '')
   const [emoji, setEmoji] = useState(editHabit?.emoji || '💪')
   const [color, setColor] = useState(editHabit?.color || '#F97316')
+  const [startDate, setStartDate] = useState(editHabit?.createdAt || today)
+  const [endDate, setEndDate] = useState(editHabit?.endDate || defaultEnd)
+  const [noEndDate, setNoEndDate] = useState(editHabit ? !editHabit.endDate : false)
+  const [repeatDays, setRepeatDays] = useState(editHabit?.repeatDays || [0, 1, 2, 3, 4, 5, 6])
+
+  // Display order: Mon→Sun, but values are still 0=Sun...6=Sat
+  const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]
+  const DAY_LABELS = { 0: 'Su', 1: 'Mo', 2: 'Tu', 3: 'We', 4: 'Th', 5: 'Fr', 6: 'Sa' }
+
+  function toggleDay(day) {
+    setRepeatDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort()
+    )
+  }
+
+  function setPreset(preset) {
+    if (preset === 'every') setRepeatDays([0, 1, 2, 3, 4, 5, 6])
+    else if (preset === 'weekdays') setRepeatDays([1, 2, 3, 4, 5])
+    else if (preset === 'weekends') setRepeatDays([0, 6])
+  }
 
   function handleSubmit(e) {
     e.preventDefault()
     const trimmed = name.trim()
     if (!trimmed) return
-    onSubmit({ name: trimmed, emoji, color })
+    onSubmit({
+      name: trimmed,
+      emoji,
+      color,
+      createdAt: startDate,
+      endDate: noEndDate ? null : endDate,
+      repeatDays,
+    })
     setName('')
     setEmoji('💪')
     setColor('#F97316')
+    setStartDate(today)
+    setEndDate(defaultEnd)
+    setNoEndDate(false)
+    setRepeatDays([0, 1, 2, 3, 4, 5, 6])
     onClose()
   }
 
   return (
     <BottomSheet open={open} onClose={onClose} title={editHabit ? 'Edit Habit' : 'New Habit'}>
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="space-y-4">
         {/* Name input */}
         <div>
           <label className="text-[11px] font-body text-text-tertiary uppercase tracking-wider block mb-1.5">
@@ -39,6 +75,107 @@ export default function HabitForm({ open, onClose, onSubmit, editHabit = null })
             autoFocus
             className="w-full bg-bg-elevated rounded-lg px-4 py-3 text-sm font-body text-text-primary placeholder-text-tertiary outline-none border border-border focus:border-accent transition-colors duration-150"
           />
+        </div>
+
+        {/* Date range */}
+        <div className="flex gap-3">
+          <div className="flex-1">
+            <label className="text-[11px] font-body text-text-tertiary uppercase tracking-wider block mb-1.5">
+              Start
+            </label>
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="w-full bg-bg-elevated rounded-lg px-3 py-2.5 text-xs font-mono text-text-primary outline-none border border-border focus:border-accent transition-colors duration-150"
+            />
+          </div>
+          <div className="flex-1">
+            <label className="text-[11px] font-body text-text-tertiary uppercase tracking-wider block mb-1.5">
+              End
+            </label>
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              disabled={noEndDate}
+              className="w-full bg-bg-elevated rounded-lg px-3 py-2.5 text-xs font-mono text-text-primary outline-none border border-border focus:border-accent transition-colors duration-150 disabled:opacity-30"
+            />
+          </div>
+        </div>
+
+        {/* No end date toggle */}
+        <button
+          type="button"
+          onClick={() => setNoEndDate(!noEndDate)}
+          className={`flex items-center gap-2 text-xs font-body transition-colors duration-150 ${
+            noEndDate ? 'text-accent' : 'text-text-tertiary'
+          }`}
+        >
+          <div className={`w-4 h-4 rounded flex items-center justify-center border transition-all duration-150 ${
+            noEndDate ? 'bg-accent border-accent' : 'border-text-tertiary/40'
+          }`}>
+            {noEndDate && (
+              <svg width="8" height="8" viewBox="0 0 14 14" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round">
+                <polyline points="2.5 7 5.5 10.5 11.5 3.5" />
+              </svg>
+            )}
+          </div>
+          No end date (runs indefinitely)
+        </button>
+
+        {/* Repeat days */}
+        <div>
+          <label className="text-[11px] font-body text-text-tertiary uppercase tracking-wider block mb-1.5">
+            Repeat on
+          </label>
+          <div className="flex gap-1.5 mb-2">
+            <button
+              type="button"
+              onClick={() => setPreset('every')}
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-body font-medium transition-all duration-150 ${
+                repeatDays.length === 7 ? 'bg-accent/15 text-accent' : 'bg-bg-elevated text-text-tertiary'
+              }`}
+            >
+              Every day
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreset('weekdays')}
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-body font-medium transition-all duration-150 ${
+                repeatDays.length === 5 && !repeatDays.includes(0) && !repeatDays.includes(6)
+                  ? 'bg-accent/15 text-accent' : 'bg-bg-elevated text-text-tertiary'
+              }`}
+            >
+              Weekdays
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreset('weekends')}
+              className={`px-2.5 py-1 rounded-lg text-[10px] font-body font-medium transition-all duration-150 ${
+                repeatDays.length === 2 && repeatDays.includes(0) && repeatDays.includes(6)
+                  ? 'bg-accent/15 text-accent' : 'bg-bg-elevated text-text-tertiary'
+              }`}
+            >
+              Weekends
+            </button>
+          </div>
+          <div className="flex gap-1.5">
+            {DAY_ORDER.map((dayNum) => (
+              <button
+                key={dayNum}
+                type="button"
+                onClick={() => toggleDay(dayNum)}
+                className={`flex-1 py-2 rounded-lg text-[11px] font-mono font-medium transition-all duration-150 ${
+                  repeatDays.includes(dayNum)
+                    ? 'bg-accent text-white'
+                    : 'bg-bg-elevated text-text-tertiary'
+                }`}
+              >
+                {DAY_LABELS[dayNum]}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Color picker */}

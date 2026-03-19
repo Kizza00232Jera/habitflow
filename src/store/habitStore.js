@@ -23,7 +23,7 @@ export const useHabitStore = create((set, get) => ({
   },
 
   // Add a new habit
-  addHabit: async ({ name, emoji, color }) => {
+  addHabit: async ({ name, emoji, color, createdAt, endDate, repeatDays }) => {
     const habits = get().habits
     const maxOrder = habits.length > 0
       ? Math.max(...habits.map(h => h.order))
@@ -32,8 +32,10 @@ export const useHabitStore = create((set, get) => ({
       name,
       emoji,
       color,
-      createdAt: new Date().toISOString().split('T')[0],
+      createdAt: createdAt || new Date().toISOString().split('T')[0],
       archivedAt: null,
+      endDate: endDate || null,
+      repeatDays: repeatDays || [0, 1, 2, 3, 4, 5, 6],
       order: maxOrder + 1,
     })
     await get().loadHabits()

@@ -20,30 +20,45 @@ const EMOJI_GROUPS = [
 ]
 
 export default function EmojiPicker({ selected, onSelect }) {
+  const [activeTab, setActiveTab] = useState(0)
+
   return (
-    <div className="space-y-3">
-      {EMOJI_GROUPS.map((group) => (
-        <div key={group.label}>
-          <p className="text-[10px] font-body text-text-tertiary uppercase tracking-wider mb-1.5">
+    <div>
+      {/* Category tabs */}
+      <div className="flex gap-1.5 mb-2">
+        {EMOJI_GROUPS.map((group, i) => (
+          <button
+            key={group.label}
+            type="button"
+            onClick={() => setActiveTab(i)}
+            className={`px-2.5 py-1 rounded-lg text-[10px] font-body font-medium transition-all duration-150 ${
+              i === activeTab
+                ? 'bg-accent/15 text-accent'
+                : 'bg-bg-elevated text-text-tertiary'
+            }`}
+          >
             {group.label}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {group.emojis.map((emoji) => (
-              <button
-                key={emoji}
-                onClick={() => onSelect(emoji)}
-                className={`w-10 h-10 flex items-center justify-center rounded-lg text-lg transition-all duration-150 ${
-                  selected === emoji
-                    ? 'bg-accent/20 border border-accent scale-110'
-                    : 'bg-bg-elevated border border-transparent active:scale-95'
-                }`}
-              >
-                {emoji}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
+          </button>
+        ))}
+      </div>
+
+      {/* Emojis for active tab */}
+      <div className="flex flex-wrap gap-1.5">
+        {EMOJI_GROUPS[activeTab].emojis.map((emoji) => (
+          <button
+            key={emoji}
+            type="button"
+            onClick={() => onSelect(emoji)}
+            className={`w-9 h-9 flex items-center justify-center rounded-lg text-base transition-all duration-150 ${
+              selected === emoji
+                ? 'bg-accent/20 border border-accent scale-110'
+                : 'bg-bg-elevated border border-transparent active:scale-95'
+            }`}
+          >
+            {emoji}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

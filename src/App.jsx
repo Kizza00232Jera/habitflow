@@ -4,21 +4,18 @@ import { seedIfEmpty } from './db/seed'
 import { useSettingsStore } from './store/settingsStore'
 import { useHabitStore } from './store/habitStore'
 import TodayPage from './pages/TodayPage'
-import MonthPage from './pages/MonthPage'
-import WeekPage from './pages/WeekPage'
+import PlannerPage from './pages/PlannerPage'
 import StatsPage from './pages/StatsPage'
 
 const TABS = [
   { id: 'today', label: 'Today', icon: TodayIcon },
-  { id: 'month', label: 'Month', icon: MonthIcon },
-  { id: 'week', label: 'Week', icon: WeekIcon },
+  { id: 'planner', label: 'Planner', icon: PlannerIcon },
   { id: 'stats', label: 'Stats', icon: StatsIcon },
 ]
 
 const PAGES = {
   today: TodayPage,
-  month: MonthPage,
-  week: WeekPage,
+  planner: PlannerPage,
   stats: StatsPage,
 }
 
@@ -48,12 +45,12 @@ export default function App() {
   }
 
   return (
-    <div className="flex flex-col min-h-dvh bg-bg-primary">
-      <main className="flex-1 overflow-y-auto pb-20">
+    <div className="flex flex-col h-dvh bg-bg-primary">
+      <main className="flex-1 overflow-y-auto relative">
         <Page />
       </main>
 
-      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-bg-surface border-t border-border z-50">
+      <nav className="shrink-0 bg-bg-surface border-t border-border">
         <div className="flex justify-around items-center h-16 px-2">
           {TABS.map(({ id, label, icon: Icon }) => {
             const isActive = activeTab === id
@@ -85,24 +82,13 @@ function TodayIcon({ active }) {
   )
 }
 
-function MonthIcon({ active }) {
+function PlannerIcon({ active }) {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round">
       <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
       <line x1="16" y1="2" x2="16" y2="6" />
       <line x1="8" y1="2" x2="8" y2="6" />
       <line x1="3" y1="10" x2="21" y2="10" />
-    </svg>
-  )
-}
-
-function WeekIcon({ active }) {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={active ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="3" width="7" height="9" rx="1" />
-      <rect x="14" y="3" width="7" height="5" rx="1" />
-      <rect x="14" y="12" width="7" height="9" rx="1" />
-      <rect x="3" y="16" width="7" height="5" rx="1" />
     </svg>
   )
 }

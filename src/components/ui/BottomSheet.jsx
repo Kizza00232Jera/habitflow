@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 export default function BottomSheet({ open, onClose, title, children }) {
   const [visible, setVisible] = useState(false)
@@ -11,7 +12,6 @@ export default function BottomSheet({ open, onClose, title, children }) {
     if (open) {
       setVisible(true)
     } else {
-      // Delay unmount for exit animation
       const timer = setTimeout(() => setVisible(false), 200)
       return () => clearTimeout(timer)
     }
@@ -50,10 +50,10 @@ export default function BottomSheet({ open, onClose, title, children }) {
 
   if (!visible) return null
 
-  return (
+  return createPortal(
     <div
-      className={`fixed inset-0 z-50 flex items-end justify-center transition-colors duration-200 ${
-        open ? 'bg-black/60 backdrop-blur-sm' : 'bg-transparent'
+      className={`fixed inset-0 flex items-end justify-center transition-colors duration-200 ${
+        open ? 'bg-black/60 backdrop-blur-sm' : 'bg-transparent pointer-events-none'
       }`}
       onClick={handleBackdropClick}
     >
@@ -77,10 +77,11 @@ export default function BottomSheet({ open, onClose, title, children }) {
           </div>
         )}
 
-        <div className="px-5 pb-8">
+        <div className="px-5 pb-8 max-h-[70dvh] overflow-y-auto">
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
