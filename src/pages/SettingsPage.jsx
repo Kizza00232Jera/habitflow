@@ -267,28 +267,33 @@ export default function SettingsPage() {
                   className="mt-2 w-full bg-bg-primary rounded-lg px-3 py-2 text-sm font-body text-text-primary placeholder-text-tertiary outline-none border border-border focus:border-accent transition-colors duration-150"
                 />
                 {settings.emailAddress && (
-                  <button
-                    onClick={async () => {
-                      setTestEmailStatus('sending')
-                      try {
-                        await sendWeeklySummary(settings.emailAddress)
-                        setTestEmailStatus('success')
-                      } catch {
-                        setTestEmailStatus('error')
-                      }
-                      setTimeout(() => setTestEmailStatus(null), 4000)
-                    }}
-                    disabled={testEmailStatus === 'sending'}
-                    className="mt-2 w-full py-2 rounded-lg text-xs font-body font-medium bg-accent/15 text-accent active:scale-[0.98] transition-transform duration-100 disabled:opacity-50"
-                  >
-                    {testEmailStatus === 'sending'
-                      ? 'Sending...'
-                      : testEmailStatus === 'success'
-                      ? 'Sent!'
-                      : testEmailStatus === 'error'
-                      ? 'Failed — check EmailJS config'
-                      : 'Send test email'}
-                  </button>
+                  <>
+                    <button
+                      onClick={async () => {
+                        setTestEmailStatus('sending')
+                        try {
+                          await sendWeeklySummary(settings.emailAddress)
+                          setTestEmailStatus('success')
+                        } catch {
+                          setTestEmailStatus('error')
+                        }
+                        setTimeout(() => setTestEmailStatus(null), 4000)
+                      }}
+                      disabled={testEmailStatus === 'sending'}
+                      className="mt-2 w-full py-3 rounded-lg text-sm font-body font-semibold bg-accent text-white active:scale-[0.98] transition-transform duration-100 disabled:opacity-50"
+                    >
+                      {testEmailStatus === 'sending'
+                        ? 'Sending...'
+                        : testEmailStatus === 'success'
+                        ? 'Sent!'
+                        : testEmailStatus === 'error'
+                        ? 'Failed — check EmailJS config'
+                        : 'Send summary now'}
+                    </button>
+                    <p className="mt-2 text-[10px] font-body text-text-tertiary text-center">
+                      When enabled, you'll also be prompted every Monday to send last week's summary
+                    </p>
+                  </>
                 )}
               </>
             )}
