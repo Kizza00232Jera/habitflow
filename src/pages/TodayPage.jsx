@@ -13,6 +13,7 @@ import HabitForm from '../components/habits/HabitForm'
 import TaskForm from '../components/tasks/TaskForm'
 import TaskActionSheet from '../components/tasks/TaskActionSheet'
 import MoveTaskSheet from '../components/tasks/MoveTaskSheet'
+import HabitActionSheet from '../components/habits/HabitActionSheet'
 
 export default function TodayPage() {
   const today = getToday()
@@ -23,14 +24,22 @@ export default function TodayPage() {
   const isCompleted = useHabitStore((s) => s.isCompleted)
   const loadCompletions = useHabitStore((s) => s.loadCompletions)
   const addHabit = useHabitStore((s) => s.addHabit)
+  const updateHabit = useHabitStore((s) => s.updateHabit)
+  const archiveHabit = useHabitStore((s) => s.archiveHabit)
+  const deleteHabit = useHabitStore((s) => s.deleteHabit)
+  const skipDate = useHabitStore((s) => s.skipDate)
+  const unskipDate = useHabitStore((s) => s.unskipDate)
+  const updateSettings = useSettingsStore((s) => s.updateSettings)
 
   const [tasks, setTasks] = useState([])
   const [newTaskText, setNewTaskText] = useState('')
   const [addingTask, setAddingTask] = useState(false)
   const [showFabMenu, setShowFabMenu] = useState(false)
   const [showHabitForm, setShowHabitForm] = useState(false)
+  const [editHabit, setEditHabit] = useState(null)
   const [showTaskForm, setShowTaskForm] = useState(false)
   const [actionTask, setActionTask] = useState(null)
+  const [actionHabit, setActionHabit] = useState(null)
   const [moveTask, setMoveTask] = useState(null)
   const [moveMode, setMoveMode] = useState('move')
   const [showExportBanner, setShowExportBanner] = useState(false)
@@ -143,7 +152,25 @@ export default function TodayPage() {
   }
 
   async function handleAddHabit(data) {
-    await addHabit(data)
+    if (editHabit) {
+      await updateHabit(editHabit.id, data)
+      setEditHabit(null)
+    } else {
+      await addHabit(data)
+    }
+  }
+
+  function handleEditHabit(habit) {
+    setEditHabit(habit)
+    setShowHabitForm(true)
+  }
+
+  async function handleSkipToday(habit, isAlreadySkipped) {
+    if (isAlreadySkipped) {
+      await unskipDate(habit.id, today)
+    } else {
+      await skipDate(habit.id, today)
+    }
   }
 
   function startAddTask() {
@@ -211,6 +238,16 @@ export default function TodayPage() {
                   className="flex items-center justify-between bg-bg-elevated rounded-lg px-4 py-3 active:scale-[0.98] transition-transform duration-100"
                 >
                   <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => setActionHabit(habit)}
+                      className="shrink-0 w-5 h-5 flex items-center justify-center text-text-tertiary"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                        <circle cx="12" cy="5" r="2" />
+                        <circle cx="12" cy="12" r="2" />
+                        <circle cx="12" cy="19" r="2" />
+                      </svg>
+                    </button>
                     <span className="text-lg">{habit.emoji}</span>
                     <span className="font-body text-sm text-text-primary">{habit.name}</span>
                   </div>
@@ -279,6 +316,7 @@ export default function TodayPage() {
                 <button
                   onClick={() => {
                     setShowFabMenu(false)
+                    setEditHabit(null)
                     setShowHabitForm(true)
                   }}
                   className="flex items-center gap-2 bg-bg-surface border border-border rounded-xl px-4 py-2.5 shadow-lg active:scale-95 transition-transform duration-100"
@@ -315,8 +353,19 @@ export default function TodayPage() {
 
       <HabitForm
         open={showHabitForm}
-        onClose={() => setShowHabitForm(false)}
+        onClose={() => { setShowHabitForm(false); setEditHabit(null) }}
         onSubmit={handleAddHabit}
+        editHabit={editHabit}
+      />
+      <HabitActionSheet
+        open={!!actionHabit}
+        onClose={() => setActionHabit(null)}
+        habit={actionHabit}
+        showSkip
+        onSkipToday={handleSkipToday}
+        onEdit={handleEditHabit}
+        onArchive={async (id) => { await archiveHabit(id); setActionHabit(null) }}
+        onDelete={async (id) => { await deleteHabit(id); setActionHabit(null) }}
       />
       <TaskForm
         open={showTaskForm}

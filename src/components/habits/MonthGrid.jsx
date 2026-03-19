@@ -3,7 +3,7 @@ import HabitRow from './HabitRow'
 import { toDateString, isToday as checkIsToday } from '../../utils/dateUtils'
 import { format, getDay } from 'date-fns'
 
-export default function MonthGrid({ habits, days, isCompleted, onToggle, weekStartsOn = 1, onWeekChange }) {
+export default function MonthGrid({ habits, days, isCompleted, onToggle, weekStartsOn = 1, onWeekChange, onShowHabitActions }) {
   const touchStartX = useRef(0)
   const touchDelta = useRef(0)
 
@@ -166,6 +166,7 @@ export default function MonthGrid({ habits, days, isCompleted, onToggle, weekSta
           isCompleted={isCompleted}
           onToggle={onToggle}
           isToday={checkIsToday}
+          onShowActions={onShowHabitActions}
         />
       ))}
 

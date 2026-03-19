@@ -33,10 +33,18 @@ export function getHabitMonthStats(habit, completions, targetMonth) {
   }
 
   const repeatDays = habit.repeatDays || [0, 1, 2, 3, 4, 5, 6]
+  const customDates = habit.customDates || []
+  const skippedDates = habit.skippedDates || []
 
-  // Count only days that match repeatDays pattern
   const allDaysInRange = eachDayOfInterval({ start: activeFrom, end: activeTo })
-  const activeDays = allDaysInRange.filter((d) => repeatDays.includes(getDay(d))).length
+
+  // Count active days: custom dates OR repeat pattern, minus skipped
+  const activeDays = allDaysInRange.filter((d) => {
+    const dateStr = format(d, 'yyyy-MM-dd')
+    if (skippedDates.includes(dateStr)) return false
+    if (customDates.length > 0) return customDates.includes(dateStr)
+    return repeatDays.includes(getDay(d))
+  }).length
 
   const completed = completions.filter(
     (c) =>

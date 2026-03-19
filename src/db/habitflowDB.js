@@ -44,3 +44,17 @@ db.version(3).stores({
     delete settings.notificationsEnabled
   })
 })
+
+// v4: add customDates and skippedDates to habits
+db.version(4).stores({
+  habits: '++id, order, archivedAt, createdAt',
+  habitCompletions: '++id, habitId, date, [habitId+date]',
+  tasks: '++id, date, done, createdAt',
+  movementLog: '++id, keyword, movedToDay, [keyword+movedToDay]',
+  appSettings: 'id',
+}).upgrade(tx => {
+  return tx.table('habits').toCollection().modify(habit => {
+    if (!habit.customDates) habit.customDates = []
+    if (!habit.skippedDates) habit.skippedDates = []
+  })
+})

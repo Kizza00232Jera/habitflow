@@ -23,7 +23,7 @@ export const useHabitStore = create((set, get) => ({
   },
 
   // Add a new habit
-  addHabit: async ({ name, emoji, color, createdAt, endDate, repeatDays }) => {
+  addHabit: async ({ name, emoji, color, createdAt, endDate, repeatDays, customDates }) => {
     const habits = get().habits
     const maxOrder = habits.length > 0
       ? Math.max(...habits.map(h => h.order))
@@ -36,6 +36,8 @@ export const useHabitStore = create((set, get) => ({
       archivedAt: null,
       endDate: endDate || null,
       repeatDays: repeatDays || [0, 1, 2, 3, 4, 5, 6],
+      customDates: customDates || [],
+      skippedDates: [],
       order: maxOrder + 1,
     })
     await get().loadHabits()
@@ -75,6 +77,34 @@ export const useHabitStore = create((set, get) => ({
     await db.habits.delete(id)
     await get().loadHabits()
     return true
+  },
+
+  // Skip a habit for a specific date
+  skipDate: async (id, date) => {
+    const habit = await db.habits.get(id)
+    if (!habit) return
+    const skipped = habit.skippedDates || []
+    if (!skipped.includes(date)) {
+      await db.habits.update(id, { skippedDates: [...skipped, date] })
+    }
+    // Remove any completion for this date
+    const existing = await db.habitCompletions
+      .where('[habitId+date]')
+      .equals([id, date])
+      .first()
+    if (existing) await db.habitCompletions.delete(existing.id)
+    await get().loadHabits()
+    const monthStr = date.substring(0, 7)
+    await get().loadCompletions(monthStr)
+  },
+
+  // Unskip a habit for a specific date
+  unskipDate: async (id, date) => {
+    const habit = await db.habits.get(id)
+    if (!habit) return
+    const skipped = (habit.skippedDates || []).filter(d => d !== date)
+    await db.habits.update(id, { skippedDates: skipped })
+    await get().loadHabits()
   },
 
   // Toggle a habit completion for a specific date
