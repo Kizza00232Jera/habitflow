@@ -9,7 +9,9 @@ import {
   toDateString,
   nextMonth,
   prevMonth,
+  isToday as checkIsToday,
 } from '../utils/dateUtils'
+import { getDay } from 'date-fns'
 import { getHabitMonthStats } from '../utils/statsUtils'
 import { db } from '../db/habitflowDB'
 import MonthGrid from '../components/habits/MonthGrid'
@@ -50,14 +52,50 @@ export default function PlannerPage({ refreshKey }) {
   const activeHabits = habits.filter((h) => !h.archivedAt)
   const archivedHabits = habits.filter((h) => h.archivedAt)
 
+  // Compute weeks for task view navigation
+  const weeks = useMemo(() => {
+    const grouped = []
+    let currentWeek = []
+    let weekNum = 1
+    days.forEach((day, i) => {
+      currentWeek.push(day)
+      const dayOfWeek = getDay(day)
+      const isLastDayOfWeek = dayOfWeek === (weekStartsOn === 1 ? 0 : 6)
+      if (isLastDayOfWeek || i === days.length - 1) {
+        grouped.push({ num: weekNum, days: currentWeek })
+        currentWeek = []
+        weekNum++
+      }
+    })
+    return grouped
+  }, [days, weekStartsOn])
+
+  const [taskWeekIndex, setTaskWeekIndex] = useState(() => {
+    const idx = weeks.findIndex((w) => w.days.some((d) => checkIsToday(d)))
+    return idx >= 0 ? idx : 0
+  })
+
   useEffect(() => {
     loadCompletions(month)
     loadUnscheduledCount()
   }, [month, refreshKey])
 
+  // Reload tasks when habit week changes or task week changes
   useEffect(() => {
     if (activeWeekDays.length > 0) loadWeekTasks()
   }, [activeWeekDays, refreshKey])
+
+  // Also load tasks for the task view's week
+  const taskWeekDays = weeks[taskWeekIndex]?.days || []
+  useEffect(() => {
+    if (plannerTab === 'tasks' && taskWeekDays.length > 0) {
+      const dateStrs = taskWeekDays.map(toDateString)
+      db.tasks.where('date').anyOf(dateStrs).toArray().then((t) => {
+        setWeekTasks(t)
+        loadUnscheduledCount()
+      })
+    }
+  }, [taskWeekIndex, plannerTab, refreshKey])
 
   async function loadWeekTasks() {
     const dateStrs = activeWeekDays.map(toDateString)
@@ -101,6 +139,15 @@ export default function PlannerPage({ refreshKey }) {
 
   async function handleDeleteHabit(id) {
     await deleteHabit(id)
+  }
+
+  async function handleQuickAddTask(dateStr, text) {
+    await useTaskStore.getState().addTask({ text, date: dateStr })
+    await loadWeekTasks()
+    // Also reload task week view
+    const dateStrs = taskWeekDays.map(toDateString)
+    const t = await db.tasks.where('date').anyOf(dateStrs).toArray()
+    setWeekTasks(t)
   }
 
   async function handleToggleTask(taskId) {
@@ -250,10 +297,32 @@ export default function PlannerPage({ refreshKey }) {
         {/* === TASKS VIEW === */}
         {plannerTab === 'tasks' && (
           <>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-[11px] font-body font-semibold tracking-widest uppercase text-text-tertiary">
-                This Week
-              </h2>
+            {/* Week navigation */}
+            <div className="flex items-center justify-center gap-3 mb-3">
+              <button
+                onClick={() => setTaskWeekIndex(Math.max(0, taskWeekIndex - 1))}
+                disabled={taskWeekIndex === 0}
+                className="text-text-tertiary disabled:opacity-20 p-1.5 active:scale-95 transition-all duration-100"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+              <span className="text-xs font-body font-medium text-text-secondary min-w-[100px] text-center">
+                Week {weeks[taskWeekIndex]?.num || 1} of {weeks.length}
+              </span>
+              <button
+                onClick={() => setTaskWeekIndex(Math.min(weeks.length - 1, taskWeekIndex + 1))}
+                disabled={taskWeekIndex === weeks.length - 1}
+                className="text-text-tertiary disabled:opacity-20 p-1.5 active:scale-95 transition-all duration-100"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <polyline points="9 6 15 12 9 18" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="flex items-center justify-end mb-3">
               <button
                 onClick={() => setShowBacklog(true)}
                 className="text-[10px] font-body text-accent bg-accent/10 px-2 py-1 rounded-lg active:scale-95 transition-transform duration-100"
@@ -262,15 +331,15 @@ export default function PlannerPage({ refreshKey }) {
               </button>
             </div>
 
-            {activeWeekDays.length > 0 && (
+            {taskWeekDays.length > 0 && (
               <WeekTaskList
-                weekDays={activeWeekDays}
+                weekDays={taskWeekDays}
                 tasks={weekTasks}
                 onToggle={handleToggleTask}
                 onShowActions={setActionTask}
+                onQuickAdd={handleQuickAddTask}
               />
             )}
-
           </>
         )}
       </div>

@@ -117,7 +117,7 @@ export default function MonthGrid({ habits, days, isCompleted, onToggle, weekSta
 
       {/* Day headers */}
       <div className="flex items-end gap-1 mb-1">
-        <div className="w-[110px] min-w-[110px]" />
+        <div className="w-[28%] min-w-[28%]" />
         {currentDays.map((day) => {
           const isTodayCol = checkIsToday(day)
           return (
@@ -155,7 +155,7 @@ export default function MonthGrid({ habits, days, isCompleted, onToggle, weekSta
 
       {/* Per-day percentage row */}
       <div className="flex items-center gap-1 mt-2 pt-2 border-t border-border">
-        <div className="w-[110px] min-w-[110px]">
+        <div className="w-[28%] min-w-[28%]">
           <span className="text-[9px] font-mono text-text-tertiary">%</span>
         </div>
         {dayPercentages.map((pct, i) => (
