@@ -31,6 +31,7 @@ export default function PlannerPage() {
   const [weekTasks, setWeekTasks] = useState([])
   const [moveTask, setMoveTask] = useState(null)
   const [actionTask, setActionTask] = useState(null)
+  const [unscheduledCount, setUnscheduledCount] = useState(0)
 
   const habits = useHabitStore((s) => s.habits)
   const completions = useHabitStore((s) => s.completions)
@@ -47,6 +48,7 @@ export default function PlannerPage() {
 
   useEffect(() => {
     loadCompletions(month)
+    loadUnscheduledCount()
   }, [month])
 
   // Load tasks when active week changes
@@ -60,6 +62,12 @@ export default function PlannerPage() {
     const dateStrs = activeWeekDays.map(toDateString)
     const tasks = await db.tasks.where('date').anyOf(dateStrs).toArray()
     setWeekTasks(tasks)
+    loadUnscheduledCount()
+  }
+
+  async function loadUnscheduledCount() {
+    const count = await db.tasks.where('date').equals('').count()
+    setUnscheduledCount(count)
   }
 
   const handleWeekChange = useCallback((weekDays) => {
@@ -181,7 +189,7 @@ export default function PlannerPage() {
               onClick={() => setShowBacklog(true)}
               className="text-[10px] font-body text-accent bg-accent/10 px-2 py-1 rounded-lg active:scale-95 transition-transform duration-100"
             >
-              Unscheduled
+              Unscheduled{unscheduledCount > 0 ? ` (${unscheduledCount})` : ''}
             </button>
           </div>
 
