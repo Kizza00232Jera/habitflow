@@ -2,12 +2,14 @@ import { useState, useRef } from 'react'
 import { useSettingsStore } from '../store/settingsStore'
 import { db } from '../db/habitflowDB'
 import { requestPermission } from '../utils/notificationUtils'
+import { sendWeeklySummary } from '../utils/emailUtils'
 import BottomSheet from '../components/ui/BottomSheet'
 
 export default function SettingsPage() {
   const settings = useSettingsStore((s) => s.settings)
   const updateSettings = useSettingsStore((s) => s.updateSettings)
   const [showClearConfirm, setShowClearConfirm] = useState(false)
+  const [testEmailStatus, setTestEmailStatus] = useState(null)
   const [exportStatus, setExportStatus] = useState(null)
   const [importPreview, setImportPreview] = useState(null)
   const [importData, setImportData] = useState(null)
@@ -238,15 +240,57 @@ export default function SettingsPage() {
             </button>
 
             {settings.emailSummaryEnabled && (
-              <input
-                type="email"
-                value={settings.emailAddress || ''}
-                onChange={(e) => updateSettings({ emailAddress: e.target.value })}
-                placeholder="your@email.com"
-                className="mt-2 w-full bg-bg-primary rounded-lg px-3 py-2 text-sm font-body text-text-primary placeholder-text-tertiary outline-none border border-border focus:border-accent transition-colors duration-150"
-              />
+              <>
+                <input
+                  type="email"
+                  value={settings.emailAddress || ''}
+                  onChange={(e) => updateSettings({ emailAddress: e.target.value })}
+                  placeholder="your@email.com"
+                  className="mt-2 w-full bg-bg-primary rounded-lg px-3 py-2 text-sm font-body text-text-primary placeholder-text-tertiary outline-none border border-border focus:border-accent transition-colors duration-150"
+                />
+                {settings.emailAddress && (
+                  <button
+                    onClick={async () => {
+                      setTestEmailStatus('sending')
+                      try {
+                        const supabaseUrl = settings.supabaseUrl || import.meta.env.VITE_SUPABASE_URL || ''
+                        await sendWeeklySummary(settings.emailAddress, supabaseUrl)
+                        setTestEmailStatus('success')
+                      } catch {
+                        setTestEmailStatus('error')
+                      }
+                      setTimeout(() => setTestEmailStatus(null), 4000)
+                    }}
+                    disabled={testEmailStatus === 'sending'}
+                    className="mt-2 w-full py-2 rounded-lg text-xs font-body font-medium bg-accent/15 text-accent active:scale-[0.98] transition-transform duration-100 disabled:opacity-50"
+                  >
+                    {testEmailStatus === 'sending'
+                      ? 'Sending...'
+                      : testEmailStatus === 'success'
+                      ? 'Sent!'
+                      : testEmailStatus === 'error'
+                      ? 'Failed — check Supabase URL'
+                      : 'Send test email'}
+                  </button>
+                )}
+              </>
             )}
           </div>
+
+          {settings.emailSummaryEnabled && (
+            <div className="mt-2 bg-bg-elevated rounded-lg px-4 py-3">
+              <label className="text-[11px] font-body text-text-tertiary block mb-1.5">
+                Supabase Project URL
+              </label>
+              <input
+                type="url"
+                value={settings.supabaseUrl || ''}
+                onChange={(e) => updateSettings({ supabaseUrl: e.target.value })}
+                placeholder="https://your-project.supabase.co"
+                className="w-full bg-bg-primary rounded-lg px-3 py-2 text-xs font-mono text-text-primary placeholder-text-tertiary outline-none border border-border focus:border-accent transition-colors duration-150"
+              />
+            </div>
+          )}
         </section>
 
         {/* Data Management */}

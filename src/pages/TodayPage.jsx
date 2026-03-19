@@ -4,7 +4,8 @@ import { useTaskStore } from '../store/taskStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { db } from '../db/habitflowDB'
 import { getToday, getGreeting, getCurrentMonth } from '../utils/dateUtils'
-import { format } from 'date-fns'
+import { format, getDay } from 'date-fns'
+import { sendWeeklySummary } from '../utils/emailUtils'
 import HabitCheckbox from '../components/ui/HabitCheckbox'
 import TaskItem from '../components/ui/TaskItem'
 import ProgressBar from '../components/ui/ProgressBar'
@@ -39,6 +40,9 @@ export default function TodayPage({ refreshKey }) {
   const [moveTask, setMoveTask] = useState(null)
   const [moveMode, setMoveMode] = useState('move')
   const [showExportBanner, setShowExportBanner] = useState(false)
+  const [showEmailBanner, setShowEmailBanner] = useState(false)
+  const [emailSending, setEmailSending] = useState(false)
+  const [emailSent, setEmailSent] = useState(false)
   const inputRef = useRef(null)
 
   const todayHabits = habits.filter((h) => {
@@ -57,7 +61,36 @@ export default function TodayPage({ refreshKey }) {
     loadCompletions(getCurrentMonth())
     loadTasks()
     checkExportReminder()
+    checkEmailReminder()
   }, [refreshKey])
+
+  async function checkEmailReminder() {
+    const s = await db.appSettings.get('settings')
+    if (!s?.emailSummaryEnabled || !s?.emailAddress) return
+    // Show on Mondays only
+    const dayOfWeek = getDay(new Date())
+    if (dayOfWeek !== 1) return
+    // Check if already sent this week
+    const weekStart = getToday() // Monday = start of week
+    if (s.lastEmailSentWeek === weekStart) return
+    setShowEmailBanner(true)
+  }
+
+  async function handleSendEmail() {
+    setEmailSending(true)
+    try {
+      const s = await db.appSettings.get('settings')
+      const supabaseUrl = s?.supabaseUrl || import.meta.env.VITE_SUPABASE_URL || ''
+      await sendWeeklySummary(s.emailAddress, supabaseUrl)
+      setEmailSent(true)
+      setShowEmailBanner(false)
+      setTimeout(() => setEmailSent(false), 4000)
+    } catch (err) {
+      console.error('Failed to send email:', err)
+    } finally {
+      setEmailSending(false)
+    }
+  }
 
   async function checkExportReminder() {
     const s = await db.appSettings.get('settings')
@@ -170,6 +203,39 @@ export default function TodayPage({ refreshKey }) {
     <div className="flex-1">
       {/* Top progress bar */}
       <ProgressBar percentage={progressPct} height={3} />
+
+      {/* Monday email banner */}
+      {showEmailBanner && (
+        <div className="mx-5 mt-3 bg-accent/10 border border-accent/20 rounded-lg px-4 py-3 flex items-center justify-between gap-3">
+          <p className="text-[11px] font-body text-text-secondary flex-1">
+            Send your weekly summary email?
+          </p>
+          <div className="flex gap-1.5 shrink-0">
+            <button
+              onClick={handleSendEmail}
+              disabled={emailSending}
+              className="text-[10px] font-body font-medium text-accent bg-accent/15 px-2.5 py-1 rounded-lg disabled:opacity-50"
+            >
+              {emailSending ? 'Sending...' : 'Send'}
+            </button>
+            <button
+              onClick={() => setShowEmailBanner(false)}
+              className="text-[10px] font-body text-text-tertiary px-1.5 py-1"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Email sent confirmation */}
+      {emailSent && (
+        <div className="mx-5 mt-3 bg-success/10 border border-success/20 rounded-lg px-4 py-3">
+          <p className="text-[11px] font-body text-success text-center">
+            Weekly summary sent!
+          </p>
+        </div>
+      )}
 
       {/* Export reminder banner */}
       {showExportBanner && (
