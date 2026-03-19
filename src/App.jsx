@@ -32,6 +32,7 @@ const PAGES = {
 export default function App() {
   const [activeTab, setActiveTab] = useState('today')
   const [ready, setReady] = useState(false)
+  const [showWelcome, setShowWelcome] = useState(false)
   const [showAddMenu, setShowAddMenu] = useState(false)
   const [showHabitForm, setShowHabitForm] = useState(false)
   const [showTaskForm, setShowTaskForm] = useState(false)
@@ -40,7 +41,13 @@ export default function App() {
 
   useEffect(() => {
     async function init() {
-      await seedIfEmpty()
+      const { db } = await import('./db/habitflowDB')
+      const existingSettings = await db.appSettings.get('settings')
+      if (!existingSettings?.seeded) {
+        setShowWelcome(true)
+        setReady(true)
+        return
+      }
       await useSettingsStore.getState().loadSettings()
       await useHabitStore.getState().loadHabits()
       setReady(true)
@@ -62,12 +69,46 @@ export default function App() {
     setRefreshKey((k) => k + 1)
   }
 
+  async function handleWelcomeComplete(name, withSampleData) {
+    if (withSampleData) {
+      await seedIfEmpty()
+      // Update the seeded name to the user's name
+      const { db } = await import('./db/habitflowDB')
+      await db.appSettings.update('settings', { userName: name })
+    } else {
+      // Start blank — just create settings, no habits/tasks
+      const { db } = await import('./db/habitflowDB')
+      await db.appSettings.put({
+        id: 'settings',
+        userName: name,
+        weekStartsOn: 1,
+        morningNotificationTime: '08:00',
+        eveningNotificationTime: '21:00',
+        morningEnabled: false,
+        eveningEnabled: false,
+        emailSummaryEnabled: false,
+        emailAddress: null,
+        lastEmailSentWeek: null,
+        lastExportDate: null,
+        theme: 'dark',
+        seeded: true,
+      })
+    }
+    await useSettingsStore.getState().loadSettings()
+    await useHabitStore.getState().loadHabits()
+    setShowWelcome(false)
+  }
+
   if (!ready) {
     return (
       <div className="flex items-center justify-center min-h-dvh bg-bg-primary">
         <div className="text-text-secondary font-body text-sm">Loading...</div>
       </div>
     )
+  }
+
+  if (showWelcome) {
+    return <WelcomeScreen onComplete={handleWelcomeComplete} />
   }
 
   return (
@@ -167,6 +208,64 @@ export default function App() {
         onClose={() => setShowTaskForm(false)}
         onSubmit={handleAddTasks}
       />
+    </div>
+  )
+}
+
+function WelcomeScreen({ onComplete }) {
+  const [name, setName] = useState('')
+
+  return (
+    <div className="flex flex-col items-center justify-center min-h-dvh bg-bg-primary px-8">
+      <div className="w-full max-w-sm">
+        {/* Logo / Title */}
+        <div className="text-center mb-10">
+          <div className="w-16 h-16 bg-accent rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-accent/20">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="9 11 12 14 22 4" />
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+            </svg>
+          </div>
+          <h1 className="font-display text-3xl font-bold text-text-primary">HabitFlow</h1>
+          <p className="text-text-secondary text-sm font-body mt-2">Track habits. Plan tasks. Stay consistent.</p>
+        </div>
+
+        {/* Name input */}
+        <div className="mb-8">
+          <label className="text-[11px] font-body font-semibold tracking-widest uppercase text-text-tertiary block mb-2">
+            What's your name?
+          </label>
+          <input
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Enter your name"
+            autoFocus
+            className="w-full bg-bg-elevated rounded-xl px-4 py-3.5 text-sm font-body text-text-primary placeholder-text-tertiary outline-none border border-border focus:border-accent transition-colors duration-150"
+          />
+        </div>
+
+        {/* Start options */}
+        <div className="space-y-3">
+          <button
+            onClick={() => name.trim() && onComplete(name.trim(), false)}
+            disabled={!name.trim()}
+            className="w-full bg-accent text-white font-body font-semibold text-sm py-3.5 rounded-xl active:scale-[0.98] transition-all duration-100 disabled:opacity-40"
+          >
+            Start fresh
+          </button>
+          <button
+            onClick={() => name.trim() && onComplete(name.trim(), true)}
+            disabled={!name.trim()}
+            className="w-full bg-bg-elevated text-text-primary font-body font-medium text-sm py-3.5 rounded-xl border border-border active:scale-[0.98] transition-all duration-100 disabled:opacity-40"
+          >
+            Start with sample data
+          </button>
+          <p className="text-[10px] font-body text-text-tertiary text-center">
+            Sample data includes example habits and tasks so you can explore the app
+          </p>
+        </div>
+      </div>
     </div>
   )
 }
