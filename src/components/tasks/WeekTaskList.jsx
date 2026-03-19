@@ -28,14 +28,16 @@ export default function WeekTaskList({ weekDays, tasks, onToggle, onShowActions,
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {weekDays.map((day) => {
         const dateStr = toDateString(day)
         const dayTasks = getTasksForDate(dateStr)
         const today = isToday(day)
 
         return (
-          <div key={dateStr}>
+          <div key={dateStr} className={`bg-bg-surface rounded-xl border px-3 py-3 ${
+            today ? 'border-accent/30' : 'border-border'
+          }`}>
             <div className="flex items-center gap-2 mb-1.5">
               <span className={`text-xs font-body font-semibold ${
                 today ? 'text-accent' : 'text-text-secondary'
