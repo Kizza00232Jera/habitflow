@@ -158,6 +158,7 @@ export default function SettingsPage() {
       lastEmailSentWeek: null,
       lastExportDate: null,
       theme: 'dark',
+      accentColor: 'orange',
       seeded: true,
     })
     window.location.reload()
@@ -179,6 +180,35 @@ export default function SettingsPage() {
             onChange={(e) => updateSettings({ userName: e.target.value })}
             className="w-full bg-bg-elevated rounded-lg px-4 py-3 text-sm font-body text-text-primary outline-none border border-border focus:border-accent transition-colors duration-150"
           />
+        </section>
+
+        {/* Accent Color */}
+        <section className="mb-6">
+          <label className="text-[11px] font-body font-semibold tracking-widest uppercase text-text-tertiary block mb-3">
+            Accent Color
+          </label>
+          <div className="flex gap-3">
+            {[
+              { id: 'orange', label: 'Orange', color: '#F97316' },
+              { id: 'pink', label: 'Pink', color: '#ECCBC9' },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                onClick={() => updateSettings({ accentColor: opt.id })}
+                className={`flex items-center gap-2.5 flex-1 bg-bg-elevated rounded-lg px-4 py-3 border transition-colors duration-150 ${
+                  (settings.accentColor || 'orange') === opt.id
+                    ? 'border-accent'
+                    : 'border-border'
+                }`}
+              >
+                <div
+                  className="w-5 h-5 rounded-full shrink-0"
+                  style={{ backgroundColor: opt.color }}
+                />
+                <span className="text-sm font-body text-text-primary">{opt.label}</span>
+              </button>
+            ))}
+          </div>
         </section>
 
         {/* Notifications */}

@@ -15,10 +15,16 @@ import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Cell } from 'recharts
 import GlobalProgress from '../components/stats/GlobalProgress'
 import HabitAnalysis from '../components/stats/HabitAnalysis'
 import TaskStats from '../components/stats/TaskStats'
+import { useSettingsStore } from '../store/settingsStore'
+
+const ACCENT_COLORS = { orange: '#F97316', pink: '#ECCBC9' }
 
 export default function StatsPage() {
   const [month, setMonth] = useState(getCurrentMonth())
   const [monthTasks, setMonthTasks] = useState([])
+
+  const accentColor = useSettingsStore((s) => s.settings.accentColor || 'orange')
+  const fillColor = ACCENT_COLORS[accentColor] || ACCENT_COLORS.orange
 
   const habits = useHabitStore((s) => s.habits)
   const completions = useHabitStore((s) => s.completions)
@@ -185,7 +191,7 @@ export default function StatsPage() {
                     </Bar>
                     <Bar dataKey="completed" radius={[3, 3, 0, 0]}>
                       {dailyTaskData.map((_, i) => (
-                        <Cell key={`c-${i}`} fill="#F97316" />
+                        <Cell key={`c-${i}`} fill={fillColor} />
                       ))}
                     </Bar>
                   </BarChart>

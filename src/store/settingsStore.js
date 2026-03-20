@@ -14,6 +14,7 @@ const DEFAULT_SETTINGS = {
   lastEmailSentWeek: null,
   lastExportDate: null,
   theme: 'dark',
+  accentColor: 'orange',
 }
 
 export const useSettingsStore = create((set, get) => ({

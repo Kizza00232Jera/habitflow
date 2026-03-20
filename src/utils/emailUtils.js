@@ -83,13 +83,19 @@ export async function buildWeeklySummary(weekStartsOn = 1) {
   }
 }
 
+const EMAIL_ACCENT_THEMES = {
+  orange: { gradient1: '#F59E0B', gradient2: '#D97706', mid: '#F59E0B' },
+  pink:   { gradient1: '#ECCBC9', gradient2: '#D4A5A2', mid: '#ECCBC9' },
+}
+
 // Send weekly summary email via EmailJS
 export async function sendWeeklySummary(email) {
   const settings = await db.appSettings.get('settings')
   const weekStartsOn = settings?.weekStartsOn === 'sunday' ? 0 : 1
   const summary = await buildWeeklySummary(weekStartsOn)
 
-  const html = buildEmailHtml(summary)
+  const emailTheme = EMAIL_ACCENT_THEMES[settings?.accentColor] || EMAIL_ACCENT_THEMES.orange
+  const html = buildEmailHtml(summary, emailTheme)
 
   const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID
   const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID
@@ -120,11 +126,11 @@ export async function sendWeeklySummary(email) {
 
 // ----- HTML Email Builder -----
 
-function buildEmailHtml({ weekLabel, habits, tasks, insights, overallHabitPercent }) {
+function buildEmailHtml({ weekLabel, habits, tasks, insights, overallHabitPercent }, theme = EMAIL_ACCENT_THEMES.orange) {
   const habitRows = (habits || [])
     .map((h) => {
       const barWidth = Math.max(h.percentage, 4)
-      const barColor = h.percentage >= 80 ? '#22c55e' : h.percentage >= 50 ? '#F59E0B' : '#ef4444'
+      const barColor = h.percentage >= 80 ? '#22c55e' : h.percentage >= 50 ? theme.mid : '#ef4444'
       return `
         <tr>
           <td style="padding: 8px 12px; color: #E5E5E5; font-size: 14px;">
@@ -147,11 +153,11 @@ function buildEmailHtml({ weekLabel, habits, tasks, insights, overallHabitPercen
     .join('')
 
   const needsWorkList = (insights?.needsWork || [])
-    .map((w) => `<li style="color: #F59E0B; margin-bottom: 4px;">${w}</li>`)
+    .map((w) => `<li style="color: ${theme.mid}; margin-bottom: 4px;">${w}</li>`)
     .join('')
 
   const overallColor =
-    overallHabitPercent >= 80 ? '#22c55e' : overallHabitPercent >= 50 ? '#F59E0B' : '#ef4444'
+    overallHabitPercent >= 80 ? '#22c55e' : overallHabitPercent >= 50 ? theme.mid : '#ef4444'
 
   return `
 <!DOCTYPE html>
@@ -169,7 +175,7 @@ function buildEmailHtml({ weekLabel, habits, tasks, insights, overallHabitPercen
 
           <!-- Header -->
           <tr>
-            <td style="background: linear-gradient(135deg, #F59E0B, #D97706); padding: 28px 24px; text-align: center;">
+            <td style="background: linear-gradient(135deg, ${theme.gradient1}, ${theme.gradient2}); padding: 28px 24px; text-align: center;">
               <h1 style="margin: 0; color: #0A0A0A; font-size: 22px; font-weight: 700;">
                 Weekly Summary
               </h1>
@@ -216,7 +222,7 @@ function buildEmailHtml({ weekLabel, habits, tasks, insights, overallHabitPercen
                     <p style="margin: 4px 0 0; color: #A3A3A3; font-size: 10px; text-transform: uppercase;">Completed</p>
                   </td>
                   <td style="padding: 14px; text-align: center; border-right: 1px solid #2A2A2A;">
-                    <p style="margin: 0; color: #F59E0B; font-size: 24px; font-weight: 700;">${tasks?.moved || 0}</p>
+                    <p style="margin: 0; color: ${theme.mid}; font-size: 24px; font-weight: 700;">${tasks?.moved || 0}</p>
                     <p style="margin: 4px 0 0; color: #A3A3A3; font-size: 10px; text-transform: uppercase;">Moved</p>
                   </td>
                   <td style="padding: 14px; text-align: center;">
@@ -251,7 +257,7 @@ function buildEmailHtml({ weekLabel, habits, tasks, insights, overallHabitPercen
                     ? `
                 <tr>
                   <td style="padding: ${wellDoneList ? '8px' : '14px'} 14px 14px;">
-                    <p style="margin: 0 0 6px; color: #F59E0B; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">Room for improvement</p>
+                    <p style="margin: 0 0 6px; color: ${theme.mid}; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">Room for improvement</p>
                     <ul style="margin: 0; padding-left: 18px; font-size: 13px;">${needsWorkList}</ul>
                   </td>
                 </tr>`
