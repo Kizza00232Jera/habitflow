@@ -29,6 +29,11 @@ const PAGES = {
   settings: SettingsPage,
 }
 
+const ACCENT_THEMES = {
+  orange: { accent: '#F97316', accentWarm: '#FB923C', borderActive: '#F97316' },
+  pink:   { accent: '#ECCBC9', accentWarm: '#E8B4B1', borderActive: '#ECCBC9' },
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('today')
   const [ready, setReady] = useState(false)
@@ -38,6 +43,17 @@ export default function App() {
   const [showTaskForm, setShowTaskForm] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
   usePersistence()
+
+  const accentColor = useSettingsStore((s) => s.settings.accentColor || 'orange')
+
+  // Apply accent color CSS variables
+  useEffect(() => {
+    const theme = ACCENT_THEMES[accentColor] || ACCENT_THEMES.orange
+    const root = document.documentElement
+    root.style.setProperty('--color-accent', theme.accent)
+    root.style.setProperty('--color-accent-warm', theme.accentWarm)
+    root.style.setProperty('--color-border-active', theme.borderActive)
+  }, [accentColor])
 
   useEffect(() => {
     async function init() {
@@ -91,6 +107,7 @@ export default function App() {
         lastEmailSentWeek: null,
         lastExportDate: null,
         theme: 'dark',
+        accentColor: 'orange',
         seeded: true,
       })
     }
