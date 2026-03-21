@@ -40,13 +40,16 @@ body {
   color: var(--color-text-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+  height: 100dvh;
 }
 
 /* Phone-locked container on desktop */
 #root {
   max-width: 430px;
   margin: 0 auto;
-  min-height: 100dvh;
+  height: 100dvh;
   position: relative;
+  overflow: hidden;
   background: var(--color-bg-primary);
 }

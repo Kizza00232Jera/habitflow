@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { format, addDays, eachDayOfInterval, parseISO } from 'date-fns'
 import { toDateString } from '../../utils/dateUtils'
 import BottomSheet from '../ui/BottomSheet'
@@ -24,6 +24,20 @@ export default function HabitForm({ open, onClose, onSubmit, editHabit = null })
     editHabit?.customDates?.length > 0 ? 'custom' : 'pattern'
   )
   const [customDates, setCustomDates] = useState(editHabit?.customDates || [])
+
+  useEffect(() => {
+    if (editHabit) {
+      setName(editHabit.name || '')
+      setEmoji(editHabit.emoji || '💪')
+      setColor(editHabit.color || '#F97316')
+      setStartDate(editHabit.createdAt || today)
+      setEndDate(editHabit.endDate || defaultEnd)
+      setNoEndDate(!editHabit.endDate)
+      setRepeatDays(editHabit.repeatDays || [0, 1, 2, 3, 4, 5, 6])
+      setScheduleMode(editHabit.customDates?.length > 0 ? 'custom' : 'pattern')
+      setCustomDates(editHabit.customDates || [])
+    }
+  }, [editHabit])
 
   const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]
   const DAY_LABELS = { 0: 'Su', 1: 'Mo', 2: 'Tu', 3: 'We', 4: 'Th', 5: 'Fr', 6: 'Sa' }
