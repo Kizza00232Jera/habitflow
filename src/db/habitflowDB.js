@@ -77,3 +77,26 @@ db.version(5).stores({
     }
   })
 })
+
+// v6: add push notification fields
+// habits: reminderEnabled (include in morning digest)
+// tasks: reminders[] (deadline reminder types)
+// appSettings: pushEnabled, pushSubscription
+db.version(6).stores({
+  habits: '++id, order, archivedAt, createdAt',
+  habitCompletions: '++id, habitId, date, [habitId+date]',
+  tasks: '++id, date, done, createdAt',
+  movementLog: '++id, keyword, movedToDay, [keyword+movedToDay]',
+  appSettings: 'id',
+}).upgrade(tx => {
+  tx.table('habits').toCollection().modify(habit => {
+    if (habit.reminderEnabled === undefined) habit.reminderEnabled = false
+  })
+  tx.table('tasks').toCollection().modify(task => {
+    if (!task.reminders) task.reminders = []
+  })
+  tx.table('appSettings').toCollection().modify(settings => {
+    if (settings.pushEnabled === undefined) settings.pushEnabled = false
+    if (settings.pushSubscription === undefined) settings.pushSubscription = null
+  })
+})

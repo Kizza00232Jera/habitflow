@@ -33,11 +33,12 @@ export const useTaskStore = create((set, get) => ({
   },
 
   // Add a new task
-  addTask: async ({ text, date }) => {
+  addTask: async ({ text, date, reminders = [] }) => {
     const id = await db.tasks.add({
       text,
       date: date || '',
       done: false,
+      reminders,
       createdAt: new Date().toISOString(),
       completedAt: null,
       movedFrom: null,

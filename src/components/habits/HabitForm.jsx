@@ -24,6 +24,7 @@ export default function HabitForm({ open, onClose, onSubmit, editHabit = null })
     editHabit?.customDates?.length > 0 ? 'custom' : 'pattern'
   )
   const [customDates, setCustomDates] = useState(editHabit?.customDates || [])
+  const [reminderEnabled, setReminderEnabled] = useState(editHabit?.reminderEnabled || false)
 
   useEffect(() => {
     if (editHabit) {
@@ -36,6 +37,7 @@ export default function HabitForm({ open, onClose, onSubmit, editHabit = null })
       setRepeatDays(editHabit.repeatDays || [0, 1, 2, 3, 4, 5, 6])
       setScheduleMode(editHabit.customDates?.length > 0 ? 'custom' : 'pattern')
       setCustomDates(editHabit.customDates || [])
+      setReminderEnabled(editHabit.reminderEnabled || false)
     }
   }, [editHabit])
 
@@ -89,6 +91,7 @@ export default function HabitForm({ open, onClose, onSubmit, editHabit = null })
       endDate: noEndDate ? null : endDate,
       repeatDays: scheduleMode === 'pattern' ? repeatDays : [0, 1, 2, 3, 4, 5, 6],
       customDates: scheduleMode === 'custom' ? customDates : [],
+      reminderEnabled,
     })
     setName('')
     setEmoji('💪')
@@ -99,6 +102,7 @@ export default function HabitForm({ open, onClose, onSubmit, editHabit = null })
     setRepeatDays([0, 1, 2, 3, 4, 5, 6])
     setScheduleMode('pattern')
     setCustomDates([])
+    setReminderEnabled(false)
     onClose()
   }
 
@@ -300,6 +304,28 @@ export default function HabitForm({ open, onClose, onSubmit, editHabit = null })
             Icon
           </label>
           <EmojiPicker selected={emoji} onSelect={setEmoji} />
+        </div>
+
+        {/* Reminder */}
+        <div>
+          <label className="text-[11px] font-body text-text-tertiary uppercase tracking-wider block mb-1.5">
+            Reminder
+          </label>
+          <button
+            type="button"
+            onClick={() => setReminderEnabled(!reminderEnabled)}
+            className="w-full flex items-center justify-between bg-bg-elevated rounded-lg px-4 py-3"
+          >
+            <span className="text-sm font-body text-text-primary">Include in morning digest</span>
+            <div className={`w-10 h-6 rounded-full transition-colors duration-150 flex items-center ${
+              reminderEnabled ? 'bg-accent justify-end' : 'bg-border justify-start'
+            }`}>
+              <div className="w-5 h-5 bg-white rounded-full mx-0.5 shadow-sm" />
+            </div>
+          </button>
+          <p className="text-[10px] font-body text-text-tertiary mt-1 px-1">
+            This habit will appear in your daily morning push notification
+          </p>
         </div>
 
         {/* Submit */}

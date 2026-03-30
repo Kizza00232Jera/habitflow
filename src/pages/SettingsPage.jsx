@@ -1,39 +1,64 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useSettingsStore } from '../store/settingsStore'
+import { useHabitStore } from '../store/habitStore'
 import { db } from '../db/habitflowDB'
-import { requestPermission } from '../utils/notificationUtils'
 import { sendWeeklySummary } from '../utils/emailUtils'
+import { subscribeUser, unsubscribeUser, getCurrentSubscription } from '../utils/pushUtils'
 import BottomSheet from '../components/ui/BottomSheet'
 
 export default function SettingsPage() {
   const settings = useSettingsStore((s) => s.settings)
   const updateSettings = useSettingsStore((s) => s.updateSettings)
+  const habits = useHabitStore((s) => s.habits)
   const [showClearConfirm, setShowClearConfirm] = useState(false)
   const [testEmailStatus, setTestEmailStatus] = useState(null)
   const [exportStatus, setExportStatus] = useState(null)
   const [importPreview, setImportPreview] = useState(null)
   const [importData, setImportData] = useState(null)
   const [importStatus, setImportStatus] = useState(null)
+  const [pushStatus, setPushStatus] = useState('idle') // 'idle' | 'loading' | 'subscribed' | 'error'
+  const [pushError, setPushError] = useState(null)
   const fileInputRef = useRef(null)
 
-  // --- Notification toggles ---
+  // Check if already subscribed on mount
+  useEffect(() => {
+    getCurrentSubscription().then((sub) => {
+      if (sub) setPushStatus('subscribed')
+    })
+  }, [])
 
-  async function handleToggleMorning() {
-    if (!settings.morningEnabled) {
-      const granted = await requestPermission()
-      if (granted) await updateSettings({ morningEnabled: true })
+  // --- Push notification handlers ---
+
+  async function handleEnablePush() {
+    setPushStatus('loading')
+    setPushError(null)
+    const result = await subscribeUser({
+      morningEnabled: true,
+      eveningEnabled: true,
+      habits,
+    })
+    if (result.success) {
+      await updateSettings({ pushEnabled: true, morningEnabled: true, eveningEnabled: true })
+      setPushStatus('subscribed')
     } else {
-      await updateSettings({ morningEnabled: false })
+      setPushError(
+        result.error === 'permission_denied'
+          ? 'Permission denied. Enable notifications in your browser/phone settings.'
+          : result.error === 'push_not_supported'
+          ? 'Push notifications are not supported on this browser.'
+          : result.error === 'vapid_not_configured'
+          ? 'Push not configured yet (missing VAPID key).'
+          : 'Could not enable push notifications. Please try again.'
+      )
+      setPushStatus('error')
     }
   }
 
-  async function handleToggleEvening() {
-    if (!settings.eveningEnabled) {
-      const granted = await requestPermission()
-      if (granted) await updateSettings({ eveningEnabled: true })
-    } else {
-      await updateSettings({ eveningEnabled: false })
-    }
+  async function handleDisablePush() {
+    setPushStatus('loading')
+    await unsubscribeUser()
+    await updateSettings({ pushEnabled: false, morningEnabled: false, eveningEnabled: false })
+    setPushStatus('idle')
   }
 
   // --- Export ---
@@ -211,58 +236,47 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        {/* Notifications */}
+        {/* Push Notifications */}
         <section className="mb-6">
           <label className="text-[11px] font-body font-semibold tracking-widest uppercase text-text-tertiary block mb-3">
-            Reminders
+            Push Notifications
           </label>
 
-          <div className="space-y-3">
-            {/* Morning */}
-            <div className="bg-bg-elevated rounded-lg px-4 py-3">
-              <button
-                onClick={handleToggleMorning}
-                className="w-full flex items-center justify-between"
-              >
-                <span className="text-sm font-body text-text-primary">Morning reminder</span>
-                <div className={`w-10 h-6 rounded-full transition-colors duration-150 flex items-center ${
-                  settings.morningEnabled ? 'bg-accent justify-end' : 'bg-border justify-start'
-                }`}>
-                  <div className="w-5 h-5 bg-white rounded-full mx-0.5 shadow-sm" />
+          <div className="bg-bg-elevated rounded-lg px-4 py-4">
+            {pushStatus !== 'subscribed' ? (
+              <>
+                <p className="text-sm font-body text-text-secondary mb-3">
+                  Receive morning and evening reminders, plus task deadline alerts — even when the app is closed.
+                </p>
+                <button
+                  onClick={handleEnablePush}
+                  disabled={pushStatus === 'loading'}
+                  className="w-full bg-accent text-white font-body font-semibold text-sm py-3 rounded-xl active:scale-[0.98] transition-transform duration-100 disabled:opacity-50"
+                >
+                  {pushStatus === 'loading' ? 'Enabling...' : 'Enable push notifications'}
+                </button>
+                {pushError && (
+                  <p className="mt-2 text-[11px] font-body text-accent-pink">{pushError}</p>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-2 h-2 rounded-full bg-green-400 shrink-0" />
+                  <span className="text-sm font-body text-text-primary">Push notifications active</span>
                 </div>
-              </button>
-              {settings.morningEnabled && (
-                <input
-                  type="time"
-                  value={settings.morningNotificationTime}
-                  onChange={(e) => updateSettings({ morningNotificationTime: e.target.value })}
-                  className="mt-2 w-full bg-bg-primary rounded-lg px-3 py-2 text-xs font-mono text-text-primary outline-none border border-border focus:border-accent transition-colors duration-150"
-                />
-              )}
-            </div>
-
-            {/* Evening */}
-            <div className="bg-bg-elevated rounded-lg px-4 py-3">
-              <button
-                onClick={handleToggleEvening}
-                className="w-full flex items-center justify-between"
-              >
-                <span className="text-sm font-body text-text-primary">Evening reminder</span>
-                <div className={`w-10 h-6 rounded-full transition-colors duration-150 flex items-center ${
-                  settings.eveningEnabled ? 'bg-accent justify-end' : 'bg-border justify-start'
-                }`}>
-                  <div className="w-5 h-5 bg-white rounded-full mx-0.5 shadow-sm" />
-                </div>
-              </button>
-              {settings.eveningEnabled && (
-                <input
-                  type="time"
-                  value={settings.eveningNotificationTime}
-                  onChange={(e) => updateSettings({ eveningNotificationTime: e.target.value })}
-                  className="mt-2 w-full bg-bg-primary rounded-lg px-3 py-2 text-xs font-mono text-text-primary outline-none border border-border focus:border-accent transition-colors duration-150"
-                />
-              )}
-            </div>
+                <p className="text-[11px] font-body text-text-tertiary mb-3">
+                  Morning (9 AM) and evening (9 PM) reminders enabled. To include a habit in the morning digest, toggle its reminder in the habit settings.
+                </p>
+                <button
+                  onClick={handleDisablePush}
+                  disabled={pushStatus === 'loading'}
+                  className="w-full bg-bg-primary border border-border text-text-secondary font-body font-medium text-sm py-3 rounded-xl active:scale-[0.98] transition-transform duration-100 disabled:opacity-50"
+                >
+                  Disable notifications
+                </button>
+              </>
+            )}
           </div>
         </section>
 

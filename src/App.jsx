@@ -5,6 +5,8 @@ import { seedIfEmpty } from './db/seed'
 import { useSettingsStore } from './store/settingsStore'
 import { useHabitStore } from './store/habitStore'
 import { useTaskStore } from './store/taskStore'
+import { scheduleTaskReminders, refreshSubscription } from './utils/pushUtils'
+import { toDateString } from './utils/dateUtils'
 import TodayPage from './pages/TodayPage'
 import PlannerPage from './pages/PlannerPage'
 import StatsPage from './pages/StatsPage'
@@ -67,6 +69,17 @@ export default function App() {
       await useSettingsStore.getState().loadSettings()
       await useHabitStore.getState().loadHabits()
       setReady(true)
+
+      // Refresh push subscription on server (non-blocking)
+      const loadedSettings = useSettingsStore.getState().settings
+      const loadedHabits = useHabitStore.getState().habits
+      if (loadedSettings.pushEnabled) {
+        refreshSubscription({
+          morningEnabled: loadedSettings.morningEnabled,
+          eveningEnabled: loadedSettings.eveningEnabled,
+          habits: loadedHabits,
+        })
+      }
     }
     init()
   }, [])
@@ -78,9 +91,14 @@ export default function App() {
     setRefreshKey((k) => k + 1)
   }
 
-  async function handleAddTasks({ text, dates }) {
+  async function handleAddTasks({ text, dates, reminders = [] }) {
+    const today = toDateString(new Date())
     for (const date of dates) {
-      await useTaskStore.getState().addTask({ text, date })
+      const taskId = await useTaskStore.getState().addTask({ text, date, reminders })
+      // Schedule push reminders if any were selected and date is in the future
+      if (reminders.length > 0 && date && date > today) {
+        scheduleTaskReminders({ taskId, taskText: text, taskDate: date, reminders })
+      }
     }
     setRefreshKey((k) => k + 1)
   }

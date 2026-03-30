@@ -23,7 +23,7 @@ export const useHabitStore = create((set, get) => ({
   },
 
   // Add a new habit
-  addHabit: async ({ name, emoji, color, createdAt, endDate, repeatDays, customDates }) => {
+  addHabit: async ({ name, emoji, color, createdAt, endDate, repeatDays, customDates, reminderEnabled }) => {
     const habits = get().habits
     const maxOrder = habits.length > 0
       ? Math.max(...habits.map(h => h.order))
@@ -43,6 +43,7 @@ export const useHabitStore = create((set, get) => ({
       skippedDates: [],
       scheduleHistory: [{ from: startDate, repeatDays: rd, customDates: cd }],
       order: maxOrder + 1,
+      reminderEnabled: !!reminderEnabled,
     })
     await get().loadHabits()
     return id

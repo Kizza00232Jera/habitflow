@@ -7,9 +7,30 @@ export default function TaskForm({ open, onClose, onSubmit }) {
   const [text, setText] = useState('')
   const [selectedDays, setSelectedDays] = useState([])
   const [unscheduled, setUnscheduled] = useState(false)
+  const [reminders, setReminders] = useState([])
+  const [showReminderPicker, setShowReminderPicker] = useState(false)
 
   const today = new Date()
+  const todayStr = toDateString(today)
   const nextDays = Array.from({ length: 14 }, (_, i) => addDays(today, i))
+
+  const futureDates = selectedDays.filter((d) => d > todayStr)
+  const earliestFuture = futureDates.length > 0 ? [...futureDates].sort()[0] : null
+  const showReminders = futureDates.length > 0
+
+  // Days available as reminders: today up to (but not including) earliest task date
+  const reminderDays = earliestFuture
+    ? nextDays.filter((d) => toDateString(d) < earliestFuture)
+    : []
+
+  function toggleReminder(dateStr) {
+    if (reminders.includes(dateStr)) {
+      setReminders((prev) => prev.filter((r) => r !== dateStr))
+    } else {
+      setReminders((prev) => [...prev, dateStr])
+      setShowReminderPicker(false)
+    }
+  }
 
   function toggleDay(dateStr) {
     setUnscheduled(false)
@@ -18,11 +39,15 @@ export default function TaskForm({ open, onClose, onSubmit }) {
         ? prev.filter((d) => d !== dateStr)
         : [...prev, dateStr]
     )
+    // Remove reminder dates that would no longer be before the task
+    setReminders((prev) => prev.filter((r) => r < dateStr))
   }
 
   function toggleUnscheduled() {
     setUnscheduled(!unscheduled)
     setSelectedDays([])
+    setReminders([])
+    setShowReminderPicker(false)
   }
 
   function handleSubmit(e) {
@@ -32,13 +57,15 @@ export default function TaskForm({ open, onClose, onSubmit }) {
     if (!unscheduled && selectedDays.length === 0) return
 
     if (unscheduled) {
-      onSubmit({ text: trimmed, dates: [''] })
+      onSubmit({ text: trimmed, dates: [''], reminders: [] })
     } else {
-      onSubmit({ text: trimmed, dates: selectedDays })
+      onSubmit({ text: trimmed, dates: selectedDays, reminders })
     }
     setText('')
     setSelectedDays([])
     setUnscheduled(false)
+    setReminders([])
+    setShowReminderPicker(false)
     onClose()
   }
 
@@ -126,6 +153,80 @@ export default function TaskForm({ open, onClose, onSubmit }) {
             </p>
           )}
         </div>
+
+        {/* Reminders — only show when future dates selected */}
+        {showReminders && (
+          <div>
+            <label className="text-[11px] font-body text-text-tertiary uppercase tracking-wider block mb-1.5">
+              Remind me
+            </label>
+
+            {/* Selected reminder chips */}
+            {reminders.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mb-2">
+                {[...reminders].sort().map((dateStr) => {
+                  const d = new Date(dateStr + 'T00:00:00')
+                  return (
+                    <button
+                      key={dateStr}
+                      type="button"
+                      onClick={() => toggleReminder(dateStr)}
+                      className="flex items-center gap-1 bg-accent/15 text-accent text-[11px] font-mono px-2.5 py-1 rounded-full transition-colors duration-150 active:scale-95"
+                    >
+                      {format(d, 'MMM d')}
+                      <span className="text-accent/60 text-[10px] ml-0.5">×</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+
+            {/* Add reminder button + inline picker */}
+            {reminderDays.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowReminderPicker((p) => !p)}
+                  className="flex items-center gap-1.5 text-xs font-body text-text-tertiary transition-opacity duration-150 active:opacity-60"
+                >
+                  <span className={`text-sm leading-none transition-transform duration-150 inline-block ${showReminderPicker ? 'rotate-45' : ''}`}>+</span>
+                  Add reminder
+                </button>
+
+                {showReminderPicker && (
+                  <div className="mt-2 grid grid-cols-7 gap-1">
+                    {reminderDays.map((day) => {
+                      const dateStr = toDateString(day)
+                      const isSelected = reminders.includes(dateStr)
+                      const isToday = dateStr === todayStr
+                      return (
+                        <button
+                          key={dateStr}
+                          type="button"
+                          onClick={() => toggleReminder(dateStr)}
+                          className={`flex flex-col items-center py-1.5 rounded-lg text-center transition-all duration-150 active:scale-95 ${
+                            isSelected
+                              ? 'bg-accent/20 border border-accent'
+                              : 'bg-bg-elevated border border-transparent'
+                          }`}
+                        >
+                          <span className="text-[9px] font-mono text-text-tertiary">
+                            {format(day, 'EEE').substring(0, 2)}
+                          </span>
+                          <span className={`text-[11px] font-mono ${
+                            isToday ? 'text-accent font-semibold' : 'text-text-primary'
+                          }`}>
+                            {format(day, 'd')}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
 
         {/* Submit */}
         <button

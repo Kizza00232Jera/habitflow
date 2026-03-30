@@ -15,6 +15,8 @@ const DEFAULT_SETTINGS = {
   lastExportDate: null,
   theme: 'dark',
   accentColor: 'orange',
+  pushEnabled: false,
+  pushSubscription: null,
 }
 
 export const useSettingsStore = create((set, get) => ({
