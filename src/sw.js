@@ -6,6 +6,10 @@ import { ExpirationPlugin } from 'workbox-expiration'
 // Injected by vite-plugin-pwa at build time — DO NOT remove
 precacheAndRoute(self.__WB_MANIFEST)
 
+// Auto-update: skip waiting and claim clients immediately when a new SW is deployed
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', (event) => event.waitUntil(clients.claim()))
+
 // Cache Google Fonts stylesheets
 registerRoute(
   ({ url }) => url.origin === 'https://fonts.googleapis.com',
