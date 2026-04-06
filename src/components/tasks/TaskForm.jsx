@@ -31,7 +31,7 @@ export default function TaskForm({ open, onClose, onSubmit }) {
   const todayStr = toDateString(today)
   const nextDays = Array.from({ length: 14 }, (_, i) => addDays(today, i))
 
-  const futureDates = selectedDays.filter((d) => d > todayStr)
+  const futureDates = selectedDays.filter((d) => d >= todayStr)
   const earliestFuture = futureDates.length > 0 ? [...futureDates].sort()[0] : null
   const showExtras = futureDates.length > 0
   const hasTime = startTime.trim() !== ''

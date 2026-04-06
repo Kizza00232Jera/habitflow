@@ -49,7 +49,29 @@ export default function PlannerPage({ refreshKey }) {
   const weekStartsOn = useSettingsStore((s) => s.settings.weekStartsOn)
 
   const days = useMemo(() => getDaysInMonth(month), [month])
-  const activeHabits = habits.filter((h) => !h.archivedAt)
+
+  // For the viewed month: hide habits that ended before the month started,
+  // sort habits that ended during the month to the bottom
+  const monthStart = month + '-01'
+  const monthEnd = useMemo(() => {
+    const d = getDaysInMonth(month)
+    return d.length > 0 ? toDateString(d[d.length - 1]) : month + '-31'
+  }, [month])
+
+  const activeHabits = useMemo(() => {
+    const nonArchived = habits.filter((h) => !h.archivedAt)
+    // Hide habits whose endDate is before this month
+    const visible = nonArchived.filter((h) => !h.endDate || h.endDate >= monthStart)
+    // Sort: habits that end during this month go to the bottom
+    return visible.sort((a, b) => {
+      const aEnded = a.endDate && a.endDate <= monthEnd
+      const bEnded = b.endDate && b.endDate <= monthEnd
+      if (aEnded && !bEnded) return 1
+      if (!aEnded && bEnded) return -1
+      return 0
+    })
+  }, [habits, month, monthStart, monthEnd])
+
   const archivedHabits = habits.filter((h) => h.archivedAt)
 
   // Compute weeks for task view navigation

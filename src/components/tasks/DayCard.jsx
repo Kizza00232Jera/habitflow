@@ -71,13 +71,18 @@ export default function DayCard({ date, tasks, onToggleTask, onAddTask, onTaskAc
                 </svg>
               )}
             </button>
-            <span
-              className={`text-xs font-body leading-tight flex-1 ${
+            <div className="flex-1 min-w-0">
+              <span className={`text-xs font-body leading-tight block ${
                 task.done ? 'line-through text-text-tertiary' : 'text-text-primary'
-              }`}
-            >
-              {task.text}
-            </span>
+              }`}>
+                {task.text}
+              </span>
+              {task.startTime && (
+                <span className="text-[10px] font-mono text-text-tertiary mt-0.5 block">
+                  {task.startTime}{task.endTime ? ` – ${task.endTime}` : ''}
+                </span>
+              )}
+            </div>
             {task.movedFrom && (
               <span className="text-[8px] font-mono bg-accent/15 text-accent px-1 py-0.5 rounded-full whitespace-nowrap">
                 ↩ {toShortDate(parseISO(task.movedFrom))}

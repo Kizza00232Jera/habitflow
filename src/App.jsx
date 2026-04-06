@@ -12,6 +12,7 @@ import PlannerPage from './pages/PlannerPage'
 import StatsPage from './pages/StatsPage'
 import SettingsPage from './pages/SettingsPage'
 import HabitForm from './components/habits/HabitForm'
+import HabitExtendSheet from './components/habits/HabitExtendSheet'
 import TaskForm from './components/tasks/TaskForm'
 
 const LEFT_TABS = [
@@ -43,6 +44,7 @@ export default function App() {
   const [showAddMenu, setShowAddMenu] = useState(false)
   const [showHabitForm, setShowHabitForm] = useState(false)
   const [showTaskForm, setShowTaskForm] = useState(false)
+  const [extendHabit, setExtendHabit] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
   usePersistence()
 
@@ -70,14 +72,28 @@ export default function App() {
       await useHabitStore.getState().loadHabits()
       setReady(true)
 
+      const allHabits = useHabitStore.getState().habits
+
+      // Check for habits about to end (once per day)
+      const today = toDateString(new Date())
+      const lastChecked = localStorage.getItem('habitExtendCheckedDate')
+      if (lastChecked !== today) {
+        localStorage.setItem('habitExtendCheckedDate', today)
+        const soonEnding = allHabits.find((h) => {
+          if (h.archivedAt || !h.endDate) return false
+          const daysLeft = Math.ceil((new Date(h.endDate) - new Date()) / (1000 * 60 * 60 * 24))
+          return daysLeft >= 0 && daysLeft <= 3
+        })
+        if (soonEnding) setExtendHabit(soonEnding)
+      }
+
       // Refresh push subscription on server (non-blocking)
       const loadedSettings = useSettingsStore.getState().settings
-      const loadedHabits = useHabitStore.getState().habits
       if (loadedSettings.pushEnabled) {
         refreshSubscription({
           morningEnabled: loadedSettings.morningEnabled,
           eveningEnabled: loadedSettings.eveningEnabled,
-          habits: loadedHabits,
+          habits: allHabits,
         })
       }
     }
@@ -88,6 +104,16 @@ export default function App() {
 
   async function handleAddHabit(data) {
     await useHabitStore.getState().addHabit(data)
+    setRefreshKey((k) => k + 1)
+  }
+
+  async function handleExtendHabit({ endDate, repeatDays }) {
+    if (!extendHabit) return
+    await useHabitStore.getState().updateHabit(extendHabit.id, {
+      endDate,
+      repeatDays,
+    })
+    setExtendHabit(null)
     setRefreshKey((k) => k + 1)
   }
 
@@ -241,6 +267,13 @@ export default function App() {
         open={showTaskForm}
         onClose={() => setShowTaskForm(false)}
         onSubmit={handleAddTasks}
+      />
+      <HabitExtendSheet
+        habit={extendHabit}
+        open={!!extendHabit}
+        onClose={() => setExtendHabit(null)}
+        onExtend={handleExtendHabit}
+        onLetEnd={() => setExtendHabit(null)}
       />
     </div>
   )

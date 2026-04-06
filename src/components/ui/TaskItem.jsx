@@ -41,13 +41,18 @@ export default function TaskItem({ task, onToggle, onShowActions }) {
         {/* Tap to toggle */}
         <button
           onClick={() => onToggle?.(task.id)}
-          className={`flex-1 text-left font-body text-sm transition-all duration-150 ${
-            task.done
-              ? 'line-through text-text-tertiary'
-              : 'text-text-primary'
-          }`}
+          className="flex-1 text-left transition-all duration-150"
         >
-          {task.text}
+          <span className={`font-body text-sm block ${
+            task.done ? 'line-through text-text-tertiary' : 'text-text-primary'
+          }`}>
+            {task.text}
+          </span>
+          {task.startTime && (
+            <span className="text-[10px] font-mono text-text-tertiary mt-0.5 block">
+              {task.startTime}{task.endTime ? ` – ${task.endTime}` : ''}
+            </span>
+          )}
         </button>
 
         {/* Carried-over badge */}
