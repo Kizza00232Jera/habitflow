@@ -37,12 +37,11 @@ module.exports = async function handler(req, res) {
     const record = await redis.hgetall(`subscriber:${hash}`)
     if (!record?.subscription) continue
 
-    let subscription
-    try {
-      subscription = JSON.parse(record.subscription)
-    } catch { continue }
+    const subscription = typeof record.subscription === 'string'
+      ? JSON.parse(record.subscription)
+      : record.subscription
 
-    const habits = JSON.parse(record.habits || '[]')
+    const habits = Array.isArray(record.habits) ? record.habits : JSON.parse(record.habits || '[]')
     const scheduledReminders = scheduledByEndpoint[subscription.endpoint] || []
 
     // Send morning digest

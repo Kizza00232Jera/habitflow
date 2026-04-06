@@ -18,10 +18,9 @@ module.exports = async function handler(req, res) {
     if (!record?.subscription) continue
     if (!(record.eveningEnabled === true || record.eveningEnabled === 'true')) continue
 
-    let subscription
-    try {
-      subscription = JSON.parse(record.subscription)
-    } catch { continue }
+    const subscription = typeof record.subscription === 'string'
+      ? JSON.parse(record.subscription)
+      : record.subscription
 
     try {
       await webpush.sendNotification(
