@@ -95,7 +95,6 @@ export async function sendWeeklySummary(email) {
   const summary = await buildWeeklySummary(weekStartsOn)
 
   const emailTheme = EMAIL_ACCENT_THEMES[settings?.accentColor] || EMAIL_ACCENT_THEMES.orange
-  const html = buildEmailHtml(summary, emailTheme)
 
   const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID
   const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID
@@ -105,15 +104,41 @@ export async function sendWeeklySummary(email) {
     throw new Error('EmailJS not configured. Add VITE_EMAILJS_SERVICE_ID, VITE_EMAILJS_TEMPLATE_ID, and VITE_EMAILJS_PUBLIC_KEY to .env')
   }
 
+  const overallColor =
+    summary.overallHabitPercent >= 80 ? '#22c55e'
+    : summary.overallHabitPercent >= 50 ? emailTheme.mid
+    : '#ef4444'
+
+  const habitLines = summary.habits.map((h) => {
+    const bar = Math.round(h.percentage / 10)
+    const filled = '█'.repeat(bar)
+    const empty = '░'.repeat(10 - bar)
+    return `${h.emoji} ${h.name}: ${filled}${empty} ${h.completed}/${h.total} (${h.percentage}%)`
+  }).join('\n')
+
+  const wellDone = summary.insights.wellDone.join(', ') || '—'
+  const needsWork = summary.insights.needsWork.join(', ') || '—'
+
   await emailjs.send(
     serviceId,
     templateId,
     {
       to_email: email,
       subject: `HabitFlow Weekly Summary — ${summary.weekLabel}`,
-      html_content: html,
+      week_label: summary.weekLabel,
+      overall_percent: `${summary.overallHabitPercent}%`,
+      overall_color: overallColor,
+      gradient1: emailTheme.gradient1,
+      gradient2: emailTheme.gradient2,
+      accent: emailTheme.mid,
+      habit_lines: habitLines,
+      tasks_completed: summary.tasks.completedOnTime,
+      tasks_moved: summary.tasks.moved,
+      tasks_incomplete: summary.tasks.incomplete,
+      well_done: wellDone,
+      needs_work: needsWork,
     },
-    publicKey
+    { publicKey }
   )
 
   // Update lastEmailSentWeek to prevent duplicate sends

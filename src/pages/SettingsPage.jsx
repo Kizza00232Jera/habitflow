@@ -318,7 +318,8 @@ export default function SettingsPage() {
                         try {
                           await sendWeeklySummary(settings.emailAddress)
                           setTestEmailStatus('success')
-                        } catch {
+                        } catch (err) {
+                          console.error('EmailJS error:', err)
                           setTestEmailStatus('error')
                         }
                         setTimeout(() => setTestEmailStatus(null), 4000)
