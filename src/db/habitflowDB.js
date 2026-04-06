@@ -100,3 +100,21 @@ db.version(6).stores({
     if (settings.pushSubscription === undefined) settings.pushSubscription = null
   })
 })
+
+// v7: add startTime / endTime to tasks; reminders are now offset keys (not date strings)
+db.version(7).stores({
+  habits: '++id, order, archivedAt, createdAt',
+  habitCompletions: '++id, habitId, date, [habitId+date]',
+  tasks: '++id, date, done, createdAt',
+  movementLog: '++id, keyword, movedToDay, [keyword+movedToDay]',
+  appSettings: 'id',
+}).upgrade(tx => {
+  return tx.table('tasks').toCollection().modify(task => {
+    if (task.startTime === undefined) task.startTime = null
+    if (task.endTime === undefined) task.endTime = null
+    // Old reminders were date strings — clear them (they won't be re-sent via QStash)
+    if (Array.isArray(task.reminders) && task.reminders.some(r => r.includes('-'))) {
+      task.reminders = []
+    }
+  })
+})

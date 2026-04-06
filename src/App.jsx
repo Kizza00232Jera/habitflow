@@ -91,13 +91,12 @@ export default function App() {
     setRefreshKey((k) => k + 1)
   }
 
-  async function handleAddTasks({ text, dates, reminders = [] }) {
+  async function handleAddTasks({ text, dates, reminders = [], startTime = null, endTime = null }) {
     const today = toDateString(new Date())
     for (const date of dates) {
-      const taskId = await useTaskStore.getState().addTask({ text, date, reminders })
-      // Schedule push reminders if any were selected and date is in the future
+      const taskId = await useTaskStore.getState().addTask({ text, date, reminders, startTime, endTime })
       if (reminders.length > 0 && date && date > today) {
-        scheduleTaskReminders({ taskId, taskText: text, taskDate: date, reminders })
+        scheduleTaskReminders({ taskId, taskText: text, taskDate: date, startTime, reminders })
       }
     }
     setRefreshKey((k) => k + 1)

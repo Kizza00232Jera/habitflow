@@ -1,3 +1,5 @@
+import { calcFireTimestamp } from './reminderUtils'
+
 const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY
 
 function urlBase64ToUint8Array(base64String) {
@@ -115,30 +117,32 @@ export async function refreshSubscription({ morningEnabled, eveningEnabled, habi
 }
 
 /**
- * Schedule one-time task deadline reminders on the server.
- * @param {{ taskId: number, taskText: string, taskDate: string, reminders: string[] }} options
+ * Schedule task reminders via QStash.
+ * Each reminder is an offset key ('15min', '1hour', etc.) — the fire timestamp
+ * is calculated from taskDate + startTime here on the client in local timezone.
  */
-export async function scheduleTaskReminders({ taskId, taskText, taskDate, reminders }) {
+export async function scheduleTaskReminders({ taskId, taskText, taskDate, startTime, reminders }) {
   if (!reminders || reminders.length === 0 || !taskDate) return
 
   const subscription = await getCurrentSubscription()
   if (!subscription) return
 
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const todayStr = today.toISOString().split('T')[0]
+  const now = Date.now()
+  const entries = []
 
-  // reminders are YYYY-MM-DD date strings — each IS the fireDate directly
-  const entries = reminders
-    .filter((reminderDate) => reminderDate >= todayStr)
-    .map((reminderDate) => ({
+  for (const offsetKey of reminders) {
+    const fireTimestamp = calcFireTimestamp(taskDate, startTime || null, offsetKey)
+    if (!fireTimestamp || fireTimestamp * 1000 <= now) continue
+
+    entries.push({
       taskId,
       taskText,
       taskDate,
-      reminder: reminderDate,
-      fireDate: reminderDate,
+      offsetKey,
+      fireTimestamp,
       endpoint: subscription.endpoint,
-    }))
+    })
+  }
 
   if (entries.length === 0) return
 
@@ -150,7 +154,7 @@ export async function scheduleTaskReminders({ taskId, taskText, taskDate, remind
 }
 
 /**
- * Remove all scheduled reminders for a task (call when task is deleted).
+ * Cancel all scheduled QStash reminders for a task.
  */
 export async function unscheduleTaskReminders(taskId) {
   if (!taskId) return

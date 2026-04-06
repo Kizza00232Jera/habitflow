@@ -12,6 +12,7 @@
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
     "@tailwindcss/vite": "^4.2.2",
+    "@upstash/qstash": "^2.10.1",
     "@upstash/redis": "^1.37.0",
     "autoprefixer": "^10.4.27",
     "date-fns": "^4.1.0",
