@@ -69,7 +69,7 @@ export async function buildWeeklySummary(weekStartsOn = 1) {
   return {
     weekStart: weekStartStr,
     weekEnd: weekEndStr,
-    weekLabel: `${format(lastWeekStart, 'MMM d')} – ${format(lastWeekEnd, 'MMM d, yyyy')}`,
+    weekLabel: `${format(lastWeekStart, 'MMM d')} - ${format(lastWeekEnd, 'MMM d, yyyy')}`,
     habits: habitSummaries,
     tasks: { completedOnTime, moved, incomplete },
     insights: { wellDone, needsWork },
@@ -110,15 +110,20 @@ export async function sendWeeklySummary(email) {
     templateId,
     {
       to_email: email,
-      subject: `HabitFlow Weekly Summary — ${summary.weekLabel}`,
+      subject: `HabitFlow Weekly Summary - ${summary.weekLabel}`,
       html_content: html,
     },
     { publicKey }
   )
 
-  // Update lastEmailSentWeek to prevent duplicate sends
+  // Update lastEmailSentWeek to prevent duplicate sends.
+  // The dedupe key is the CURRENT week's start (the Monday we're sending on),
+  // which must match the value TodayPage compares against (getToday() on Monday).
+  // summary.weekStart is the PREVIOUS week's Monday, so it can never equal that
+  // comparison and the guard would never suppress a re-send.
+  const currentWeekStart = toDateString(startOfWeek(new Date(), { weekStartsOn }))
   await db.appSettings.update('settings', {
-    lastEmailSentWeek: summary.weekStart,
+    lastEmailSentWeek: currentWeekStart,
   })
 
   return summary

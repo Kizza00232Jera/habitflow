@@ -4,7 +4,7 @@ import { useTaskStore } from '../store/taskStore'
 import { useSettingsStore } from '../store/settingsStore'
 import { db } from '../db/habitflowDB'
 import { getToday, getGreeting, getCurrentMonth } from '../utils/dateUtils'
-import { format, getDay } from 'date-fns'
+import { format, getDay, startOfWeek } from 'date-fns'
 import { sendWeeklySummary } from '../utils/emailUtils'
 import HabitCheckbox from '../components/ui/HabitCheckbox'
 import TaskItem from '../components/ui/TaskItem'
@@ -70,8 +70,13 @@ export default function TodayPage({ refreshKey }) {
     // Show on Mondays only
     const dayOfWeek = getDay(new Date())
     if (dayOfWeek !== 1) return
-    // Check if already sent this week
-    const weekStart = getToday() // Monday = start of week
+    // Check if already sent this week. Use the SAME dedupe key the sender
+    // writes: the start of the current week (respecting the user's week-start
+    // setting), formatted YYYY-MM-DD. getToday() only happened to match this on
+    // Mondays with a Monday week-start, while the stored value was the previous
+    // week's Monday — so the comparison never matched and the banner re-fired.
+    const weekStartsOn = s?.weekStartsOn === 'sunday' ? 0 : 1
+    const weekStart = format(startOfWeek(new Date(), { weekStartsOn }), 'yyyy-MM-dd')
     if (s.lastEmailSentWeek === weekStart) return
     setShowEmailBanner(true)
   }
